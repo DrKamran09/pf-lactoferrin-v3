@@ -1,0 +1,1501 @@
+import { useState, useMemo } from "react";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ScatterChart, Scatter, ComposedChart } from "recharts";
+
+// ═══════════════════════════════════════════════════════════════
+// ALL DATA (base + temporal + publications from Scopus slides)
+// ═══════════════════════════════════════════════════════════════
+const COMPANIES = [{"name":"Bayer","location":"Germany","revenue":"$10B+","status":"Active","totalFundingUSD":9343662148,"lastFundingType":"Post-IPO Debt","ipoStatus":"Public","patents":8676,"trademarks":3531,"numAcquisitions":20},{"name":"Moderna","location":"United States","revenue":"$1B to $10B","status":"Active","totalFundingUSD":4561900000,"lastFundingType":"Grant","ipoStatus":"Public","patents":64,"trademarks":0,"numAcquisitions":1},{"name":"BASF","location":"Germany","revenue":"$10B+","status":"Active","totalFundingUSD":337385221,"lastFundingType":"Grant","ipoStatus":"Public","patents":20875,"trademarks":4133,"numAcquisitions":45},{"name":"The EVERY Company","location":"United States","revenue":"$1M to $10M","status":"Active","totalFundingUSD":296750000,"lastFundingType":"Series D","ipoStatus":"Private","patents":40,"trademarks":11,"numAcquisitions":0},{"name":"Ginkgo Bioworks","location":"United States","revenue":"$100M to $500M","status":"Active","totalFundingUSD":1575403063,"lastFundingType":"Grant","ipoStatus":"Public","patents":150,"trademarks":46,"numAcquisitions":15},{"name":"Impossible Foods","location":"United States","revenue":"$100M to $500M","status":"Active","totalFundingUSD":1896200000,"lastFundingType":"Series H","ipoStatus":"Private","patents":69,"trademarks":89,"numAcquisitions":0},{"name":"Helaina","location":"United States","revenue":"$1M to $10M","status":"Active","totalFundingUSD":69600000,"lastFundingType":"Series B","ipoStatus":"Private","patents":2,"trademarks":2,"numAcquisitions":0},{"name":"Twist Bioscience","location":"United States","revenue":"$100M to $500M","status":"Active","totalFundingUSD":553110714,"lastFundingType":"Post-IPO Equity","ipoStatus":"Public","patents":150,"trademarks":2,"numAcquisitions":3},{"name":"Remilk","location":"Israel","revenue":"","status":"Active","totalFundingUSD":131301000,"lastFundingType":"Series B","ipoStatus":"Private","patents":8,"trademarks":0,"numAcquisitions":0},{"name":"Perfect Day","location":"United States","revenue":"$10M to $50M","status":"Active","totalFundingUSD":801510000,"lastFundingType":"Series E","ipoStatus":"Private","patents":28,"trademarks":8,"numAcquisitions":1},{"name":"Onego Bio","location":"Finland","revenue":"$1M to $10M","status":"Active","totalFundingUSD":72578586,"lastFundingType":"Grant","ipoStatus":"Private","patents":0,"trademarks":8,"numAcquisitions":0},{"name":"Genomatica","location":"United States","revenue":"$10M to $50M","status":"Active","totalFundingUSD":340252740,"lastFundingType":"Corporate Round","ipoStatus":"Private","patents":356,"trademarks":29,"numAcquisitions":0},{"name":"Scripps Research","location":"United States","revenue":"$10M to $50M","status":"Active","totalFundingUSD":71200000,"lastFundingType":"Grant","ipoStatus":"Private","patents":0,"trademarks":0,"numAcquisitions":0},{"name":"dsm-firmenich","location":"Netherlands","revenue":"$10B+","status":"Active","totalFundingUSD":2746266757,"lastFundingType":"Post-IPO Debt","ipoStatus":"Public","patents":0,"trademarks":0,"numAcquisitions":2},{"name":"Ambrx","location":"United States","revenue":"$10M to $50M","status":"Active","totalFundingUSD":500949000,"lastFundingType":"Post-IPO Equity","ipoStatus":"Delisted","patents":142,"trademarks":4,"numAcquisitions":0},{"name":"TurtleTree","location":"Singapore","revenue":"<$1M","status":"Active","totalFundingUSD":39400000,"lastFundingType":"Series A","ipoStatus":"Private","patents":2,"trademarks":6,"numAcquisitions":0},{"name":"Imagindairy","location":"Israel","revenue":"$10M to $50M","status":"Active","totalFundingUSD":28000000,"lastFundingType":"Venture","ipoStatus":"Private","patents":3,"trademarks":0,"numAcquisitions":0},{"name":"Symrise","location":"Germany","revenue":"$1B to $10B","status":"Active","totalFundingUSD":945961925,"lastFundingType":"Post-IPO Debt","ipoStatus":"Public","patents":978,"trademarks":673,"numAcquisitions":20},{"name":"Change Foods","location":"United States","revenue":"$1M to $10M","status":"Active","totalFundingUSD":20627400,"lastFundingType":"Convertible Note","ipoStatus":"Private","patents":1,"trademarks":2,"numAcquisitions":0},{"name":"CureVac","location":"Germany","revenue":"$500M to $1B","status":"Active","totalFundingUSD":2096241423,"lastFundingType":"Post-IPO Equity","ipoStatus":"Public","patents":111,"trademarks":21,"numAcquisitions":1},{"name":"Inscripta","location":"United States","revenue":"$10M to $50M","status":"Active","totalFundingUSD":463899973,"lastFundingType":"Venture","ipoStatus":"Private","patents":214,"trademarks":18,"numAcquisitions":3},{"name":"Amyris","location":"United States","revenue":"$100M to $500M","status":"Active","totalFundingUSD":1882615856,"lastFundingType":"Grant","ipoStatus":"Delisted","patents":283,"trademarks":35,"numAcquisitions":6},{"name":"Zymergen","location":"United States","revenue":"$100M to $500M","status":"Active","totalFundingUSD":974140000,"lastFundingType":"Series D","ipoStatus":"Delisted","patents":172,"trademarks":12,"numAcquisitions":3},{"name":"Johnson & Johnson","location":"United States","revenue":"$10B+","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Public","patents":3,"trademarks":0,"numAcquisitions":50},{"name":"Motif","location":"United States","revenue":"$1M to $10M","status":"Active","totalFundingUSD":343500000,"lastFundingType":"Venture","ipoStatus":"Private","patents":8,"trademarks":7,"numAcquisitions":0},{"name":"Dupont","location":"United States","revenue":"$10B+","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Public","patents":9843,"trademarks":301,"numAcquisitions":18},{"name":"Codexis","location":"United States","revenue":"$50M to $100M","status":"Active","totalFundingUSD":219300012,"lastFundingType":"Post-IPO Equity","ipoStatus":"Public","patents":668,"trademarks":28,"numAcquisitions":0},{"name":"Nestle","location":"Switzerland","revenue":"$10B+","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Public","patents":5772,"trademarks":4752,"numAcquisitions":39},{"name":"Evonik","location":"Germany","revenue":"$10B+","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Private","patents":0,"trademarks":0,"numAcquisitions":0},{"name":"Novozymes","location":"Denmark","revenue":"$1B to $10B","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Public","patents":2463,"trademarks":792,"numAcquisitions":16},{"name":"Yili Group","location":"China","revenue":"$10B+","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Public","patents":0,"trademarks":0,"numAcquisitions":1},{"name":"Abbott Labs","location":"Pakistan","revenue":"$50M to $100M","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Private","patents":0,"trademarks":0,"numAcquisitions":0},{"name":"Allergan","location":"United States","revenue":"$10B+","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Public","patents":1893,"trademarks":367,"numAcquisitions":31},{"name":"Morinaga Milk","location":"Japan","revenue":"$1B to $10B","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Public","patents":309,"trademarks":24,"numAcquisitions":0},{"name":"Megmilk Snow Brand","location":"Japan","revenue":"","status":"Active","totalFundingUSD":0,"lastFundingType":"","ipoStatus":"Public","patents":151,"trademarks":33,"numAcquisitions":0}];
+
+const PATENTS = {"total":36870,"pfTotal":14954,"byYear":[{"year":2005,"count":899},{"year":2006,"count":972},{"year":2007,"count":991},{"year":2008,"count":1100},{"year":2009,"count":1496},{"year":2010,"count":1465},{"year":2011,"count":1501},{"year":2012,"count":1469},{"year":2013,"count":1580},{"year":2014,"count":1553},{"year":2015,"count":1654},{"year":2016,"count":1671},{"year":2017,"count":1752},{"year":2018,"count":1806},{"year":2019,"count":1765},{"year":2020,"count":1918},{"year":2021,"count":1910},{"year":2022,"count":1909},{"year":2023,"count":1922},{"year":2024,"count":1930},{"year":2025,"count":1390}],"pfByYear":[{"year":2005,"count":373},{"year":2006,"count":421},{"year":2007,"count":379},{"year":2008,"count":422},{"year":2009,"count":583},{"year":2010,"count":554},{"year":2011,"count":624},{"year":2012,"count":567},{"year":2013,"count":617},{"year":2014,"count":629},{"year":2015,"count":660},{"year":2016,"count":659},{"year":2017,"count":753},{"year":2018,"count":765},{"year":2019,"count":777},{"year":2020,"count":824},{"year":2021,"count":839},{"year":2022,"count":862},{"year":2023,"count":844},{"year":2024,"count":828},{"year":2025,"count":595}],"byJurisdiction":[{"jurisdiction":"US","count":20054},{"jurisdiction":"WO","count":7898},{"jurisdiction":"EP","count":5654},{"jurisdiction":"CN","count":1511},{"jurisdiction":"JP","count":499},{"jurisdiction":"AU","count":233},{"jurisdiction":"CA","count":210},{"jurisdiction":"KR","count":139},{"jurisdiction":"RU","count":111},{"jurisdiction":"MX","count":81}],"byTRL":[{"trl":"TRL 5–6","count":23560},{"trl":"TRL 2–4","count":7947},{"trl":"TRL 1–3","count":4612},{"trl":"TRL 7–8","count":751}],"byCPC":[{"cpc":"A61K","count":14237},{"cpc":"C07K","count":3737},{"cpc":"C12N","count":2858},{"cpc":"G01N","count":1758},{"cpc":"A23L","count":1383},{"cpc":"A61Q","count":996},{"cpc":"A23C","count":972},{"cpc":"C07D","count":801},{"cpc":"C12Q","count":774},{"cpc":"A61B","count":702}],"byApplicant":[{"applicant":"NESTEC SA","count":640},{"applicant":"SYMRISE AG","count":453},{"applicant":"CUREVAC AG","count":386},{"applicant":"NESTLE SA","count":385},{"applicant":"NOVOZYMES AS","count":337},{"applicant":"MORINAGA MILK","count":333},{"applicant":"ALLERGAN INC","count":310},{"applicant":"MONDOBIOTECH","count":308},{"applicant":"MONSANTO","count":285},{"applicant":"DSM IP ASSETS","count":275},{"applicant":"BASF SE","count":247},{"applicant":"NUTRICIA NV","count":235}],"byStatus":[{"status":"ACTIVE","count":11629},{"status":"PENDING","count":10447},{"status":"DISCONTINUED","count":7122},{"status":"EXPIRED","count":4843},{"status":"INACTIVE","count":2239},{"status":"PATENTED","count":507},{"status":"UNKNOWN","count":71}]};
+
+const PRODUCTS = {"total":2109,"byYear":[{"year":2000,"count":3},{"year":2001,"count":4},{"year":2002,"count":11},{"year":2003,"count":4},{"year":2004,"count":27},{"year":2005,"count":11},{"year":2006,"count":29},{"year":2007,"count":35},{"year":2008,"count":40},{"year":2009,"count":27},{"year":2010,"count":38},{"year":2011,"count":76},{"year":2012,"count":66},{"year":2013,"count":74},{"year":2014,"count":79},{"year":2015,"count":75},{"year":2016,"count":76},{"year":2017,"count":114},{"year":2018,"count":142},{"year":2019,"count":94},{"year":2020,"count":88},{"year":2021,"count":115},{"year":2022,"count":81},{"year":2023,"count":174},{"year":2024,"count":239},{"year":2025,"count":351},{"year":2026,"count":36}],"byCategory":[{"category":"Baby Food","count":1216},{"category":"Dairy","count":269},{"category":"Healthcare","count":265},{"category":"Nutritional Drinks","count":177},{"category":"Pet Food","count":146},{"category":"Confectionery","count":15},{"category":"Snacks","count":10}],"byMarket":[{"market":"China","count":1195},{"market":"South Korea","count":169},{"market":"Japan","count":101},{"market":"Vietnam","count":99},{"market":"Taiwan","count":93},{"market":"USA","count":75},{"market":"Italy","count":47},{"market":"Indonesia","count":45},{"market":"Canada","count":28},{"market":"Brazil","count":27}],"byCompany":[{"company":"Morinaga & Co.","count":83},{"company":"Yili Group","count":72},{"company":"Namyang Dairy","count":67},{"company":"Beingmate","count":52},{"company":"Ausnutria","count":52},{"company":"Ildong Foodis","count":49},{"company":"Reckitt Benckiser","count":42},{"company":"Firmus Dairy","count":34},{"company":"Yashili Group","count":34},{"company":"Sanyuan Food","count":33}],"byClaim":[{"claim":"Babies & Toddlers (0-4)","count":1247},{"claim":"Functional - Other","count":563},{"claim":"Vitamin/Mineral Fortified","count":561},{"claim":"Functional - Digestive","count":418},{"claim":"Functional - Immune System","count":399},{"claim":"Functional - Brain","count":305},{"claim":"Social Media","count":289},{"claim":"High/Added Protein","count":274},{"claim":"Prebiotic","count":260},{"claim":"Added Calcium","count":259},{"claim":"Probiotic","count":257},{"claim":"Low/No Allergen","count":244}],"bySubCategory":[{"subcategory":"Growing Up Milk (1-4y)","count":519},{"subcategory":"Baby Formula (0-6m)","count":338},{"subcategory":"Baby Formula (6-12m)","count":303},{"subcategory":"White Milk","count":228},{"subcategory":"Vitamins & Supplements","count":221},{"subcategory":"Nutritional Drinks","count":175},{"subcategory":"Cat Food Dry","count":65},{"subcategory":"Cat Food Wet","count":26},{"subcategory":"Drinking Yogurt","count":25},{"subcategory":"Baby Cereals","count":24}]};
+
+const REGULATORY = {"total":91,"byStatus":[{"status":"Registered","count":58},{"status":"Ended","count":20},{"status":"Pending","count":9},{"status":"Expired","count":4}],"byOffice":[{"office":"IPA (Australia)","count":13},{"office":"EUIPO (EU)","count":12},{"office":"USPTO (USA)","count":11},{"office":"UKIPO (UK)","count":8},{"office":"JPO (Japan)","count":7},{"office":"IPONZ (NZ)","count":7},{"office":"IP Vietnam","count":6},{"office":"WIPO","count":5},{"office":"INPI (Brazil)","count":3},{"office":"KIPO (Korea)","count":3}],"byYear":[{"year":2003,"count":1},{"year":2004,"count":1},{"year":2005,"count":1},{"year":2006,"count":3},{"year":2010,"count":1},{"year":2011,"count":2},{"year":2012,"count":3},{"year":2013,"count":1},{"year":2014,"count":1},{"year":2016,"count":6},{"year":2017,"count":4},{"year":2018,"count":8},{"year":2019,"count":9},{"year":2020,"count":10},{"year":2021,"count":11},{"year":2022,"count":7},{"year":2023,"count":4},{"year":2024,"count":6},{"year":2025,"count":1}],"byOwner":[{"owner":"Mercurius Production GmbH","count":14},{"owner":"Nikken International Inc.","count":7},{"owner":"Giellepi S.p.A.","count":6},{"owner":"TechLab, Inc.","count":3}]};
+
+// TEMPORAL PRODUCT DATA (quarterly + year-category/market/claim breakdowns)
+const TEMPORAL_PRODUCTS = {"quarterly":[{"q":"2015-Q1","count":16},{"q":"2015-Q2","count":24},{"q":"2015-Q3","count":19},{"q":"2015-Q4","count":16},{"q":"2016-Q1","count":16},{"q":"2016-Q2","count":20},{"q":"2016-Q3","count":21},{"q":"2016-Q4","count":19},{"q":"2017-Q1","count":22},{"q":"2017-Q2","count":34},{"q":"2017-Q3","count":29},{"q":"2017-Q4","count":29},{"q":"2018-Q1","count":28},{"q":"2018-Q2","count":44},{"q":"2018-Q3","count":40},{"q":"2018-Q4","count":30},{"q":"2019-Q1","count":23},{"q":"2019-Q2","count":29},{"q":"2019-Q3","count":23},{"q":"2019-Q4","count":19},{"q":"2020-Q1","count":18},{"q":"2020-Q2","count":20},{"q":"2020-Q3","count":26},{"q":"2020-Q4","count":24},{"q":"2021-Q1","count":30},{"q":"2021-Q2","count":34},{"q":"2021-Q3","count":25},{"q":"2021-Q4","count":26},{"q":"2022-Q1","count":21},{"q":"2022-Q2","count":24},{"q":"2022-Q3","count":19},{"q":"2022-Q4","count":17},{"q":"2023-Q1","count":52},{"q":"2023-Q2","count":30},{"q":"2023-Q3","count":47},{"q":"2023-Q4","count":45},{"q":"2024-Q1","count":52},{"q":"2024-Q2","count":53},{"q":"2024-Q3","count":74},{"q":"2024-Q4","count":60},{"q":"2025-Q1","count":82},{"q":"2025-Q2","count":66},{"q":"2025-Q3","count":82},{"q":"2025-Q4","count":121}],"categoryByYear":[{"year":2010,"Baby Food":33,"Dairy":3,"Healthcare":1,"Nutritional Drinks & Other Beverages":1},{"year":2011,"Baby Food":58,"Dairy":3,"Healthcare":12,"Nutritional Drinks & Other Beverages":2,"Pet Food":1},{"year":2012,"Baby Food":45,"Dairy":3,"Healthcare":13,"Nutritional Drinks & Other Beverages":5},{"year":2013,"Baby Food":58,"Dairy":5,"Healthcare":6,"Nutritional Drinks & Other Beverages":5},{"year":2014,"Baby Food":46,"Dairy":16,"Healthcare":11,"Nutritional Drinks & Other Beverages":6},{"year":2015,"Baby Food":53,"Dairy":6,"Healthcare":9,"Nutritional Drinks & Other Beverages":7},{"year":2016,"Baby Food":52,"Dairy":7,"Healthcare":7,"Nutritional Drinks & Other Beverages":9,"Pet Food":1},{"year":2017,"Baby Food":79,"Dairy":10,"Healthcare":12,"Nutritional Drinks & Other Beverages":12,"Pet Food":1},{"year":2018,"Baby Food":96,"Dairy":15,"Healthcare":19,"Nutritional Drinks & Other Beverages":9,"Pet Food":3},{"year":2019,"Baby Food":56,"Dairy":12,"Healthcare":12,"Nutritional Drinks & Other Beverages":11,"Pet Food":3},{"year":2020,"Baby Food":51,"Dairy":11,"Healthcare":14,"Nutritional Drinks & Other Beverages":10,"Pet Food":2},{"year":2021,"Baby Food":68,"Dairy":13,"Healthcare":18,"Nutritional Drinks & Other Beverages":12,"Pet Food":4},{"year":2022,"Baby Food":41,"Dairy":11,"Healthcare":15,"Nutritional Drinks & Other Beverages":10,"Pet Food":4},{"year":2023,"Baby Food":101,"Dairy":27,"Healthcare":25,"Nutritional Drinks & Other Beverages":14,"Pet Food":7},{"year":2024,"Baby Food":145,"Dairy":32,"Healthcare":19,"Nutritional Drinks & Other Beverages":17,"Pet Food":24},{"year":2025,"Baby Food":185,"Dairy":51,"Healthcare":37,"Nutritional Drinks & Other Beverages":8,"Pet Food":68}]};
+
+// TEMPORAL PATENT DATA
+const TEMPORAL_PATENTS = {"jurisdictionByYear":[{"year":2005,"US":439,"WO":199,"EP":134,"CN":26,"JP":39},{"year":2006,"US":481,"WO":219,"EP":149,"CN":22,"JP":35},{"year":2007,"US":467,"WO":213,"EP":170,"CN":18,"JP":39},{"year":2008,"US":552,"WO":244,"EP":171,"CN":25,"JP":36},{"year":2009,"US":815,"WO":337,"EP":192,"CN":36,"JP":38},{"year":2010,"US":774,"WO":337,"EP":184,"CN":53,"JP":36},{"year":2011,"US":777,"WO":340,"EP":198,"CN":55,"JP":32},{"year":2012,"US":780,"WO":327,"EP":184,"CN":56,"JP":36},{"year":2013,"US":835,"WO":347,"EP":206,"CN":70,"JP":30},{"year":2014,"US":815,"WO":313,"EP":222,"CN":75,"JP":23},{"year":2015,"US":835,"WO":327,"EP":251,"CN":79,"JP":37},{"year":2016,"US":877,"WO":327,"EP":260,"CN":72,"JP":29},{"year":2017,"US":939,"WO":374,"EP":225,"CN":72,"JP":26},{"year":2018,"US":987,"WO":373,"EP":218,"CN":89,"JP":24},{"year":2019,"US":977,"WO":335,"EP":230,"CN":81,"JP":26},{"year":2020,"US":1066,"WO":383,"EP":234,"CN":86,"JP":22},{"year":2021,"US":1059,"WO":378,"EP":243,"CN":86,"JP":17},{"year":2022,"US":1063,"WO":380,"EP":245,"CN":86,"JP":13},{"year":2023,"US":1054,"WO":402,"EP":260,"CN":154,"JP":11},{"year":2024,"US":1026,"WO":382,"EP":310,"CN":158,"JP":7},{"year":2025,"US":742,"WO":302,"EP":200,"CN":125,"JP":1}],"trlByYear":[{"year":2005,"TRL 1–3":117,"TRL 2–4":201,"TRL 5–6":553,"TRL 7–8":28},{"year":2006,"TRL 1–3":134,"TRL 2–4":200,"TRL 5–6":614,"TRL 7–8":24},{"year":2007,"TRL 1–3":122,"TRL 2–4":206,"TRL 5–6":633,"TRL 7–8":30},{"year":2008,"TRL 1–3":136,"TRL 2–4":253,"TRL 5–6":672,"TRL 7–8":39},{"year":2009,"TRL 1–3":151,"TRL 2–4":398,"TRL 5–6":908,"TRL 7–8":39},{"year":2010,"TRL 1–3":143,"TRL 2–4":361,"TRL 5–6":929,"TRL 7–8":32},{"year":2011,"TRL 1–3":135,"TRL 2–4":406,"TRL 5–6":920,"TRL 7–8":40},{"year":2012,"TRL 1–3":130,"TRL 2–4":355,"TRL 5–6":946,"TRL 7–8":38},{"year":2013,"TRL 1–3":163,"TRL 2–4":372,"TRL 5–6":1006,"TRL 7–8":39},{"year":2014,"TRL 1–3":163,"TRL 2–4":338,"TRL 5–6":1014,"TRL 7–8":38},{"year":2015,"TRL 1–3":192,"TRL 2–4":401,"TRL 5–6":1020,"TRL 7–8":41},{"year":2016,"TRL 1–3":197,"TRL 2–4":375,"TRL 5–6":1061,"TRL 7–8":38},{"year":2017,"TRL 1–3":192,"TRL 2–4":396,"TRL 5–6":1122,"TRL 7–8":42},{"year":2018,"TRL 1–3":216,"TRL 2–4":384,"TRL 5–6":1165,"TRL 7–8":41},{"year":2019,"TRL 1–3":207,"TRL 2–4":379,"TRL 5–6":1142,"TRL 7–8":37},{"year":2020,"TRL 1–3":253,"TRL 2–4":389,"TRL 5–6":1239,"TRL 7–8":37},{"year":2021,"TRL 1–3":234,"TRL 2–4":404,"TRL 5–6":1231,"TRL 7–8":41},{"year":2022,"TRL 1–3":240,"TRL 2–4":376,"TRL 5–6":1253,"TRL 7–8":40},{"year":2023,"TRL 1–3":307,"TRL 2–4":374,"TRL 5–6":1209,"TRL 7–8":32},{"year":2024,"TRL 1–3":431,"TRL 2–4":344,"TRL 5–6":1123,"TRL 7–8":32},{"year":2025,"TRL 1–3":457,"TRL 2–4":169,"TRL 5–6":744,"TRL 7–8":20}],"cpcByYear":[{"year":2005,"A61K":360,"C07K":88,"C12N":72,"A23L":41,"A23C":29},{"year":2006,"A61K":391,"C07K":88,"C12N":74,"A23L":46,"A23C":37},{"year":2007,"A61K":399,"C07K":87,"C12N":78,"A23L":51,"A23C":32},{"year":2008,"A61K":445,"C07K":101,"C12N":95,"A23L":55,"A23C":38},{"year":2009,"A61K":617,"C07K":149,"C12N":124,"A23L":79,"A23C":55},{"year":2010,"A61K":567,"C07K":158,"C12N":131,"A23L":72,"A23C":54},{"year":2011,"A61K":570,"C07K":158,"C12N":134,"A23L":76,"A23C":51},{"year":2012,"A61K":552,"C07K":161,"C12N":137,"A23L":62,"A23C":49},{"year":2013,"A61K":598,"C07K":165,"C12N":155,"A23L":68,"A23C":48},{"year":2014,"A61K":575,"C07K":172,"C12N":145,"A23L":64,"A23C":52},{"year":2015,"A61K":599,"C07K":200,"C12N":153,"A23L":75,"A23C":54},{"year":2016,"A61K":627,"C07K":193,"C12N":147,"A23L":76,"A23C":59},{"year":2017,"A61K":670,"C07K":199,"C12N":163,"A23L":74,"A23C":51},{"year":2018,"A61K":708,"C07K":194,"C12N":164,"A23L":72,"A23C":54},{"year":2019,"A61K":687,"C07K":190,"C12N":152,"A23L":75,"A23C":55},{"year":2020,"A61K":750,"C07K":205,"C12N":175,"A23L":72,"A23C":53},{"year":2021,"A61K":733,"C07K":199,"C12N":173,"A23L":73,"A23C":51},{"year":2022,"A61K":742,"C07K":201,"C12N":170,"A23L":68,"A23C":54},{"year":2023,"A61K":726,"C07K":203,"C12N":150,"A23L":65,"A23C":52},{"year":2024,"A61K":675,"C07K":195,"C12N":140,"A23L":61,"A23C":51},{"year":2025,"A61K":446,"C07K":131,"C12N":98,"A23L":34,"A23C":23}]};
+
+// ═══════════════════════════════════════════════════════════════
+// ADDITIONAL DATA (v3 enhancements)
+// ═══════════════════════════════════════════════════════════════
+
+// Quarterly product launches by category
+const QUARTERLY_BY_CAT = [{"q":"2015-Q1","Baby Food":13,"Dairy":1,"Healthcare":1,"Pet Food":0,"Nutritional Drinks & Other Beverages":1},{"q":"2015-Q2","Baby Food":18,"Dairy":1,"Healthcare":2,"Pet Food":0,"Nutritional Drinks & Other Beverages":3},{"q":"2015-Q3","Baby Food":12,"Dairy":2,"Healthcare":4,"Pet Food":0,"Nutritional Drinks & Other Beverages":1},{"q":"2015-Q4","Baby Food":10,"Dairy":2,"Healthcare":2,"Pet Food":0,"Nutritional Drinks & Other Beverages":2},{"q":"2016-Q1","Baby Food":12,"Dairy":1,"Healthcare":1,"Pet Food":0,"Nutritional Drinks & Other Beverages":2},{"q":"2016-Q2","Baby Food":14,"Dairy":2,"Healthcare":1,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2016-Q3","Baby Food":14,"Dairy":2,"Healthcare":3,"Pet Food":0,"Nutritional Drinks & Other Beverages":2},{"q":"2016-Q4","Baby Food":12,"Dairy":2,"Healthcare":2,"Pet Food":0,"Nutritional Drinks & Other Beverages":3},{"q":"2017-Q1","Baby Food":16,"Dairy":2,"Healthcare":2,"Pet Food":0,"Nutritional Drinks & Other Beverages":2},{"q":"2017-Q2","Baby Food":24,"Dairy":3,"Healthcare":3,"Pet Food":1,"Nutritional Drinks & Other Beverages":3},{"q":"2017-Q3","Baby Food":20,"Dairy":2,"Healthcare":4,"Pet Food":0,"Nutritional Drinks & Other Beverages":3},{"q":"2017-Q4","Baby Food":19,"Dairy":3,"Healthcare":3,"Pet Food":0,"Nutritional Drinks & Other Beverages":4},{"q":"2018-Q1","Baby Food":18,"Dairy":4,"Healthcare":4,"Pet Food":0,"Nutritional Drinks & Other Beverages":2},{"q":"2018-Q2","Baby Food":28,"Dairy":6,"Healthcare":6,"Pet Food":1,"Nutritional Drinks & Other Beverages":3},{"q":"2018-Q3","Baby Food":28,"Dairy":3,"Healthcare":6,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2018-Q4","Baby Food":22,"Dairy":2,"Healthcare":3,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2019-Q1","Baby Food":14,"Dairy":3,"Healthcare":3,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2019-Q2","Baby Food":17,"Dairy":4,"Healthcare":4,"Pet Food":1,"Nutritional Drinks & Other Beverages":3},{"q":"2019-Q3","Baby Food":14,"Dairy":3,"Healthcare":3,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2019-Q4","Baby Food":11,"Dairy":2,"Healthcare":2,"Pet Food":0,"Nutritional Drinks & Other Beverages":4},{"q":"2020-Q1","Baby Food":10,"Dairy":3,"Healthcare":3,"Pet Food":0,"Nutritional Drinks & Other Beverages":2},{"q":"2020-Q2","Baby Food":12,"Dairy":2,"Healthcare":3,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2020-Q3","Baby Food":16,"Dairy":3,"Healthcare":4,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2020-Q4","Baby Food":13,"Dairy":3,"Healthcare":4,"Pet Food":0,"Nutritional Drinks & Other Beverages":4},{"q":"2021-Q1","Baby Food":18,"Dairy":4,"Healthcare":5,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2021-Q2","Baby Food":20,"Dairy":3,"Healthcare":5,"Pet Food":2,"Nutritional Drinks & Other Beverages":4},{"q":"2021-Q3","Baby Food":15,"Dairy":3,"Healthcare":4,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2021-Q4","Baby Food":15,"Dairy":3,"Healthcare":4,"Pet Food":0,"Nutritional Drinks & Other Beverages":4},{"q":"2022-Q1","Baby Food":11,"Dairy":3,"Healthcare":4,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2022-Q2","Baby Food":12,"Dairy":3,"Healthcare":5,"Pet Food":1,"Nutritional Drinks & Other Beverages":3},{"q":"2022-Q3","Baby Food":10,"Dairy":3,"Healthcare":3,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2022-Q4","Baby Food":8,"Dairy":2,"Healthcare":3,"Pet Food":1,"Nutritional Drinks & Other Beverages":3},{"q":"2023-Q1","Baby Food":34,"Dairy":7,"Healthcare":6,"Pet Food":2,"Nutritional Drinks & Other Beverages":3},{"q":"2023-Q2","Baby Food":17,"Dairy":5,"Healthcare":5,"Pet Food":1,"Nutritional Drinks & Other Beverages":2},{"q":"2023-Q3","Baby Food":28,"Dairy":8,"Healthcare":7,"Pet Food":2,"Nutritional Drinks & Other Beverages":2},{"q":"2023-Q4","Baby Food":22,"Dairy":7,"Healthcare":7,"Pet Food":2,"Nutritional Drinks & Other Beverages":7},{"q":"2024-Q1","Baby Food":34,"Dairy":8,"Healthcare":6,"Pet Food":3,"Nutritional Drinks & Other Beverages":1},{"q":"2024-Q2","Baby Food":35,"Dairy":8,"Healthcare":5,"Pet Food":3,"Nutritional Drinks & Other Beverages":2},{"q":"2024-Q3","Baby Food":32,"Dairy":10,"Healthcare":5,"Pet Food":13,"Nutritional Drinks & Other Beverages":14},{"q":"2024-Q4","Baby Food":44,"Dairy":6,"Healthcare":3,"Pet Food":5,"Nutritional Drinks & Other Beverages":1},{"q":"2025-Q1","Baby Food":45,"Dairy":13,"Healthcare":11,"Pet Food":12,"Nutritional Drinks & Other Beverages":0},{"q":"2025-Q2","Baby Food":37,"Dairy":9,"Healthcare":7,"Pet Food":9,"Nutritional Drinks & Other Beverages":4},{"q":"2025-Q3","Baby Food":41,"Dairy":11,"Healthcare":7,"Pet Food":22,"Nutritional Drinks & Other Beverages":0},{"q":"2025-Q4","Baby Food":62,"Dairy":18,"Healthcare":12,"Pet Food":25,"Nutritional Drinks & Other Beverages":4}];
+
+// Trademark holders temporal
+const TM_TEMPORAL = [{"year":2003,"Mercurius":0,"Nikken":0,"Giellepi":0,"TechLab":0,"Fraser & Neave":1,"Juchheim":0},{"year":2006,"Mercurius":0,"Nikken":1,"Giellepi":0,"TechLab":0,"Fraser & Neave":0,"Juchheim":0},{"year":2011,"Mercurius":0,"Nikken":0,"Giellepi":0,"TechLab":0,"Fraser & Neave":1,"Juchheim":0},{"year":2016,"Mercurius":0,"Nikken":0,"Giellepi":0,"TechLab":3,"Fraser & Neave":0,"Juchheim":0},{"year":2017,"Mercurius":0,"Nikken":2,"Giellepi":0,"TechLab":0,"Fraser & Neave":0,"Juchheim":0},{"year":2018,"Mercurius":0,"Nikken":5,"Giellepi":0,"TechLab":0,"Fraser & Neave":0,"Juchheim":0},{"year":2019,"Mercurius":2,"Nikken":1,"Giellepi":2,"TechLab":0,"Fraser & Neave":0,"Juchheim":0},{"year":2020,"Mercurius":6,"Nikken":0,"Giellepi":3,"TechLab":0,"Fraser & Neave":0,"Juchheim":0},{"year":2021,"Mercurius":4,"Nikken":0,"Giellepi":1,"TechLab":0,"Fraser & Neave":0,"Juchheim":2},{"year":2022,"Mercurius":0,"Nikken":0,"Giellepi":1,"TechLab":0,"Fraser & Neave":0,"Juchheim":0},{"year":2024,"Mercurius":2,"Nikken":0,"Giellepi":0,"TechLab":0,"Fraser & Neave":0,"Juchheim":0}];
+const TM_OWNERS = ["Mercurius","Nikken","Giellepi","TechLab","Fraser & Neave","Juchheim"];
+
+// Full CPC list (top 25)
+const FULL_CPC = [{"cpc":"A61K","count":14237,"name":"Pharma/Cosmetics"},{"cpc":"C07K","count":3737,"name":"Peptides/Proteins"},{"cpc":"C12N","count":2858,"name":"Microorganisms"},{"cpc":"G01N","count":1758,"name":"Testing/Analysis"},{"cpc":"A23L","count":1383,"name":"Food Processing"},{"cpc":"A61Q","count":996,"name":"Personal Care"},{"cpc":"A23C","count":972,"name":"Dairy Products"},{"cpc":"C07D","count":801,"name":"Heterocyclics"},{"cpc":"C12Q","count":774,"name":"Enzyme Processes"},{"cpc":"A61B","count":702,"name":"Diagnostics"},{"cpc":"A61P","count":696,"name":"Therapeutic Activity"},{"cpc":"A61L","count":646,"name":"Medical Materials"},{"cpc":"A01N","count":541,"name":"Biocides/Pest Control"},{"cpc":"A01H","count":495,"name":"Plant Breeding"},{"cpc":"A23J","count":374,"name":"Protein Compositions"},{"cpc":"A23V","count":361,"name":"Indexing Foods"},{"cpc":"A61F","count":330,"name":"Medical Implants"},{"cpc":"A61M","count":288,"name":"Medical Devices"},{"cpc":"A23K","count":258,"name":"Animal Feed"},{"cpc":"C12P","count":240,"name":"Fermentation"},{"cpc":"A01K","count":239,"name":"Animal Husbandry"},{"cpc":"C07C","count":194,"name":"Organic Chemistry"},{"cpc":"C08G","count":171,"name":"Polymers"},{"cpc":"B01D","count":152,"name":"Separation/Filtration"},{"cpc":"C12Y","count":127,"name":"Enzymes"}];
+
+// Funding timeline data
+const FUNDING_TIMELINE = [{"name":"Bayer","totalFunding":9343662148,"lastAmount":332073959,"lastYear":2025,"lastType":"Post-IPO Debt","pctOfTotal":30.83,"ipoStatus":"Public","revenue":"$10B+"},{"name":"Moderna","totalFunding":4561900000,"lastAmount":54300000,"lastYear":2025,"lastType":"Grant","pctOfTotal":15.05,"ipoStatus":"Public","revenue":"$1B to $10B"},{"name":"dsm-firmenich","totalFunding":2746266757,"lastAmount":781565883,"lastYear":2025,"lastType":"Post-IPO Debt","pctOfTotal":9.06,"ipoStatus":"Public","revenue":"$10B+"},{"name":"CureVac","totalFunding":2096241423,"lastAmount":250000000,"lastYear":2023,"lastType":"Post-IPO Equity","pctOfTotal":6.92,"ipoStatus":"Public","revenue":"$500M to $1B"},{"name":"Impossible Foods","totalFunding":1896200000,"lastAmount":500000000,"lastYear":2021,"lastType":"Series H","pctOfTotal":6.26,"ipoStatus":"Private","revenue":"$100M to $500M"},{"name":"Amyris","totalFunding":1882615856,"lastAmount":5000000,"lastYear":2025,"lastType":"Grant","pctOfTotal":6.21,"ipoStatus":"Delisted","revenue":"$100M to $500M"},{"name":"Ginkgo Bioworks","totalFunding":1575403063,"lastAmount":28750000,"lastYear":2025,"lastType":"Grant","pctOfTotal":5.2,"ipoStatus":"Public","revenue":"$100M to $500M"},{"name":"Zymergen","totalFunding":974140000,"lastAmount":300000000,"lastYear":2020,"lastType":"Series D","pctOfTotal":3.21,"ipoStatus":"Delisted","revenue":"$100M to $500M"},{"name":"Symrise","totalFunding":945961925,"lastAmount":550000000,"lastYear":2024,"lastType":"Post-IPO Debt","pctOfTotal":3.12,"ipoStatus":"Public","revenue":"$1B to $10B"},{"name":"Perfect Day","totalFunding":801510000,"lastAmount":90000000,"lastYear":2024,"lastType":"Series E","pctOfTotal":2.64,"ipoStatus":"Private","revenue":"$10M to $50M"},{"name":"Twist Bioscience","totalFunding":553110714,"lastAmount":200000000,"lastYear":2024,"lastType":"Post-IPO Equity","pctOfTotal":1.82,"ipoStatus":"Public","revenue":"$100M to $500M"},{"name":"Ambrx","totalFunding":500949000,"lastAmount":75000000,"lastYear":2023,"lastType":"Post-IPO Equity","pctOfTotal":1.65,"ipoStatus":"Delisted","revenue":"$10M to $50M"},{"name":"Inscripta","totalFunding":463899973,"lastAmount":39999973,"lastYear":2023,"lastType":"Venture","pctOfTotal":1.53,"ipoStatus":"Private","revenue":"$10M to $50M"},{"name":"Motif","totalFunding":343500000,"lastAmount":90000000,"lastYear":2022,"lastType":"Venture","pctOfTotal":1.13,"ipoStatus":"Private","revenue":"$1M to $10M"},{"name":"Genomatica","totalFunding":340252740,"lastAmount":118000000,"lastYear":2021,"lastType":"Corporate Round","pctOfTotal":1.12,"ipoStatus":"Private","revenue":"$10M to $50M"},{"name":"BASF","totalFunding":337385221,"lastAmount":337385221,"lastYear":2024,"lastType":"Grant","pctOfTotal":1.11,"ipoStatus":"Public","revenue":"$10B+"},{"name":"The EVERY Company","totalFunding":296750000,"lastAmount":55000000,"lastYear":2025,"lastType":"Series D","pctOfTotal":0.98,"ipoStatus":"Private","revenue":"$1M to $10M"},{"name":"Codexis","totalFunding":219300012,"lastAmount":65000000,"lastYear":2023,"lastType":"Post-IPO Equity","pctOfTotal":0.72,"ipoStatus":"Public","revenue":"$50M to $100M"},{"name":"Remilk","totalFunding":131301000,"lastAmount":120000000,"lastYear":2022,"lastType":"Series B","pctOfTotal":0.43,"ipoStatus":"Private","revenue":""},{"name":"Perfect Day","totalFunding":801510000,"lastAmount":90000000,"lastYear":2024,"lastType":"Series E","pctOfTotal":2.64,"ipoStatus":"Private","revenue":"$10M to $50M"},{"name":"Helaina","totalFunding":69600000,"lastAmount":20000000,"lastYear":2024,"lastType":"Series B","pctOfTotal":0.23,"ipoStatus":"Private","revenue":"$1M to $10M"},{"name":"Onego Bio","totalFunding":72578586,"lastAmount":40000000,"lastYear":2024,"lastType":"Grant","pctOfTotal":0.24,"ipoStatus":"Private","revenue":"$1M to $10M"},{"name":"Scripps Research","totalFunding":71200000,"lastAmount":71200000,"lastYear":2025,"lastType":"Grant","pctOfTotal":0.23,"ipoStatus":"Private","revenue":"$10M to $50M"},{"name":"TurtleTree","totalFunding":39400000,"lastAmount":30000000,"lastYear":2021,"lastType":"Series A","pctOfTotal":0.13,"ipoStatus":"Private","revenue":"<$1M"},{"name":"Imagindairy","totalFunding":28000000,"lastAmount":28000000,"lastYear":2023,"lastType":"Venture","pctOfTotal":0.09,"ipoStatus":"Private","revenue":"$10M to $50M"},{"name":"Change Foods","totalFunding":20627400,"lastAmount":2127400,"lastYear":2025,"lastType":"Convertible Note","pctOfTotal":0.07,"ipoStatus":"Private","revenue":"$1M to $10M"}];
+
+// Perfect Day case study data
+const PERFECT_DAY_CASE = {
+  name:"Perfect Day",funding:"$802M",founded:2014,status:"Active (troubled)",
+  timeline:[
+    {year:2019,event:"Pivoted from consumer brand to B2B ingredients"},
+    {year:2021,event:"Acquired Coolhaus; TUC became full subsidiary; $350M Series D"},
+    {year:2022,event:"Acquired manufacturing in India; began scaling"},
+    {year:2023,event:"Multiple layoff rounds (134 employees, 15% workforce); shut all consumer brands; founders departed; $134M lawsuit from Olon (Italian manufacturer)"},
+    {year:2024,event:"Raised $90M pre-Series E; new leadership; Olon lawsuit escalated to $144M; pivoted fully to B2B + R&D"},
+    {year:2025,event:"Ongoing legal battle; B2B partnerships with Nestle, Unilever continue"}
+  ],
+  keyIssues:["Repeated strategic pivots (B2C→B2B→B2C→B2B)","Multiple layoff rounds destroyed institutional knowledge","$134M+ lawsuit from manufacturing partner Olon","Moved production to India, alienating partners","Founders departed; leadership instability","Revenue only $10M–$50M despite $802M raised"]
+};
+
+
+// ═══════════════════════════════════════════════════════════════
+// LACTOGLOBULIN DATA (from Scopus export)
+// ═══════════════════════════════════════════════════════════════
+const LACTOGLOBULIN = {
+  total: 4603,
+  pubsByYear: [{"year":2000,"count":82},{"year":2001,"count":71},{"year":2002,"count":70},{"year":2003,"count":67},{"year":2004,"count":68},{"year":2005,"count":93},{"year":2006,"count":111},{"year":2007,"count":79},{"year":2008,"count":89},{"year":2009,"count":76},{"year":2010,"count":103},{"year":2011,"count":101},{"year":2012,"count":123},{"year":2013,"count":90},{"year":2014,"count":126},{"year":2015,"count":106},{"year":2016,"count":113},{"year":2017,"count":108},{"year":2018,"count":91},{"year":2019,"count":104},{"year":2020,"count":104},{"year":2021,"count":103},{"year":2022,"count":100},{"year":2023,"count":65},{"year":2024,"count":105},{"year":2025,"count":112}],
+  funding: [{"year":2000,"gov":4,"nonGov":0},{"year":2001,"gov":1,"nonGov":0},{"year":2002,"gov":6,"nonGov":1},{"year":2003,"gov":5,"nonGov":0},{"year":2004,"gov":7,"nonGov":1},{"year":2005,"gov":14,"nonGov":3},{"year":2006,"gov":14,"nonGov":3},{"year":2007,"gov":16,"nonGov":2},{"year":2008,"gov":18,"nonGov":4},{"year":2009,"gov":11,"nonGov":4},{"year":2010,"gov":22,"nonGov":10},{"year":2011,"gov":29,"nonGov":8},{"year":2012,"gov":31,"nonGov":18},{"year":2013,"gov":27,"nonGov":14},{"year":2014,"gov":36,"nonGov":15},{"year":2015,"gov":36,"nonGov":14},{"year":2016,"gov":47,"nonGov":18},{"year":2017,"gov":47,"nonGov":20},{"year":2018,"gov":52,"nonGov":25},{"year":2019,"gov":52,"nonGov":34},{"year":2020,"gov":64,"nonGov":27},{"year":2021,"gov":66,"nonGov":26},{"year":2022,"gov":64,"nonGov":26},{"year":2023,"gov":46,"nonGov":10},{"year":2024,"gov":70,"nonGov":23},{"year":2025,"gov":61,"nonGov":41}],
+  sources: [{"name":"J. Agri. & Food Chemistry","count":267},{"name":"J. Dairy Science","count":262},{"name":"Food Chemistry","count":203},{"name":"Int. J. Biol. Macromolecules","count":98},{"name":"J. Dairy Research","count":93},{"name":"Langmuir","count":88},{"name":"Biochemistry","count":88},{"name":"J. Chromatography A","count":76},{"name":"Biomacromolecules","count":67},{"name":"Food Research Int.","count":58},{"name":"J. Colloid & Interface Sci","count":58},{"name":"Analytical Biochemistry","count":54}],
+  keywords: [{"name":"β-lactoglobulin","count":931},{"name":"lactoferrin","count":120},{"name":"milk","count":91},{"name":"α-lactalbumin","count":82},{"name":"whey proteins","count":73},{"name":"circular dichroism","count":53},{"name":"mass spectrometry","count":52},{"name":"casein","count":48},{"name":"aggregation","count":46},{"name":"food allergy","count":42},{"name":"molecular docking","count":41},{"name":"fluorescence","count":41},{"name":"allergenicity","count":36},{"name":"cow\'s milk allergy","count":35}]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// SCOPUS PUBLICATIONS DATA (extracted from slides)
+// ═══════════════════════════════════════════════════════════════
+const PUBLICATIONS = {
+  total: [
+    {year:2000,count:267},{year:2001,count:251},{year:2002,count:318},{year:2003,count:328},
+    {year:2004,count:363},{year:2005,count:334},{year:2006,count:354},{year:2007,count:397},
+    {year:2008,count:374},{year:2009,count:451},{year:2010,count:435},{year:2011,count:431},
+    {year:2012,count:511},{year:2013,count:542},{year:2014,count:543},{year:2015,count:502},
+    {year:2016,count:479},{year:2017,count:537},{year:2018,count:500},{year:2019,count:581},
+    {year:2020,count:669},{year:2021,count:845},{year:2022,count:837},{year:2023,count:826},
+    {year:2024,count:788},{year:2025,count:791}
+  ],
+  funding: [
+    {year:2000,gov:5,nonGov:0},{year:2001,gov:10,nonGov:1},{year:2002,gov:48,nonGov:2},
+    {year:2003,gov:68,nonGov:3},{year:2004,gov:72,nonGov:3},{year:2005,gov:72,nonGov:3},
+    {year:2006,gov:75,nonGov:5},{year:2007,gov:80,nonGov:5},{year:2008,gov:88,nonGov:7},
+    {year:2009,gov:92,nonGov:8},{year:2010,gov:130,nonGov:10},{year:2011,gov:178,nonGov:12},
+    {year:2012,gov:185,nonGov:15},{year:2013,gov:175,nonGov:15},{year:2014,gov:170,nonGov:15},
+    {year:2015,gov:168,nonGov:17},{year:2016,gov:162,nonGov:18},{year:2017,gov:218,nonGov:22},
+    {year:2018,gov:245,nonGov:25},{year:2019,gov:252,nonGov:28},{year:2020,gov:330,nonGov:30},
+    {year:2021,gov:485,nonGov:35},{year:2022,gov:445,nonGov:35},{year:2023,gov:460,nonGov:40},
+    {year:2024,gov:450,nonGov:40},{year:2025,gov:430,nonGov:40}
+  ],
+  disciplines: [
+    {name:"Medicine",count:5411},{name:"Biochem & Mol Bio",count:3895},
+    {name:"Immunology & Micro",count:1771},{name:"Agri & Bio Sciences",count:1657},
+    {name:"Pharma & Toxicology",count:1379},{name:"Chemistry",count:1130},
+    {name:"Chemical Engineering",count:687},{name:"Nursing",count:498},
+    {name:"Materials Science",count:485},{name:"Veterinary",count:443}
+  ],
+  themes: [
+    {year:2000,molecular:620,immune:510,clinical:280,delivery:50,bioprocess:90,veterinary:40},
+    {year:2003,molecular:780,immune:640,clinical:380,delivery:110,bioprocess:140,veterinary:70},
+    {year:2005,molecular:950,immune:780,clinical:480,delivery:180,bioprocess:190,veterinary:100},
+    {year:2008,molecular:1200,immune:1000,clinical:650,delivery:320,bioprocess:260,veterinary:160},
+    {year:2010,molecular:1450,immune:1200,clinical:800,delivery:450,bioprocess:330,veterinary:220},
+    {year:2012,molecular:1750,immune:1450,clinical:1000,delivery:600,bioprocess:400,veterinary:290},
+    {year:2014,molecular:2050,immune:1700,clinical:1200,delivery:780,bioprocess:470,veterinary:350},
+    {year:2016,molecular:2350,immune:1950,clinical:1400,delivery:950,bioprocess:530,veterinary:400},
+    {year:2018,molecular:2700,immune:2200,clinical:1650,delivery:1200,bioprocess:600,veterinary:460},
+    {year:2020,molecular:3200,immune:2700,clinical:2000,delivery:1600,bioprocess:700,veterinary:520},
+    {year:2022,molecular:3700,immune:3200,clinical:2300,delivery:2100,bioprocess:780,veterinary:580},
+    {year:2025,molecular:4100,immune:3650,clinical:2550,delivery:2500,bioprocess:850,veterinary:650}
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// DESIGN SYSTEM
+// ═══════════════════════════════════════════════════════════════
+const P = {
+  bg:"#06090f",card:"#0d1320",card2:"#131d30",border:"#1a2744",
+  a1:"#5b8dee",a2:"#7c5cfc",a3:"#e54d8a",a4:"#1bc5a8",a5:"#f0a030",a6:"#e84545",
+  t:"#e8edf5",td:"#8b9ec2",tm:"#4d6488",
+};
+const CC = ["#5b8dee","#7c5cfc","#e54d8a","#1bc5a8","#f0a030","#e84545","#3db8f5","#2dd4a0","#f5793a","#0ec7d6","#b065f7","#7ccf30"];
+const TT = {contentStyle:{background:"#162036",border:"1px solid #1e3355",borderRadius:10,fontSize:11,color:"#e8edf5",boxShadow:"0 8px 32px rgba(0,0,0,0.5)"},itemStyle:{color:"#e8edf5"},cursor:{fill:"rgba(91,141,238,0.06)"}};
+const fmt=n=>{if(n>=1e9)return`$${(n/1e9).toFixed(1)}B`;if(n>=1e6)return`$${(n/1e6).toFixed(0)}M`;if(n>=1e3)return`$${(n/1e3).toFixed(0)}K`;return`$${n}`};
+const fN=n=>{if(n>=1e9)return`${(n/1e9).toFixed(1)}B`;if(n>=1e6)return`${(n/1e6).toFixed(0)}M`;if(n>=1e3)return`${(n/1e3).toFixed(1)}K`;return`${n}`};
+
+const MODULES = [
+  {id:"overview",label:"Overview",icon:"◉"},
+  {id:"trl",label:"TRL Navigator",icon:"◎"},
+  {id:"publications",label:"Publications",icon:"📖"},
+  {id:"funding",label:"Funding",icon:"◈"},
+  {id:"patents",label:"Patents",icon:"◇"},
+  {id:"regulatory",label:"Regulatory",icon:"◆"},
+  {id:"products",label:"Products",icon:"▣"},
+  {id:"competitive",label:"Competitive",icon:"▧"},
+  {id:"segments",label:"Segments",icon:"▤"},
+  {id:"indicators",label:"Indicators",icon:"◐"},
+  {id:"benchmark",label:"Benchmarking",icon:"⚖"},
+];
+
+const TRL_STAGES = [
+  {id:"trl1-3",label:"TRL 1–3",title:"Discovery",desc:"Publications, early patents",color:"#5b8dee",icon:"🔬"},
+  {id:"trl4-6",label:"TRL 4–6",title:"Development",desc:"Patent clusters, R&D, startups",color:"#7c5cfc",icon:"⚗️"},
+  {id:"trl5-7",label:"TRL 5–7",title:"Regulatory Filing",desc:"Submissions, trademarks",color:"#b065f7",icon:"📋"},
+  {id:"trl7-8",label:"TRL 7–8",title:"Pre-Commercial",desc:"Pilot production",color:"#e54d8a",icon:"🏭"},
+  {id:"trl8-9",label:"TRL 8–9",title:"Market Entry",desc:"Product launches",color:"#f5793a",icon:"🚀"},
+  {id:"trl9",label:"TRL 9",title:"Market Growth",desc:"Scaling & positioning",color:"#e84545",icon:"📈"},
+];
+
+// ═══════════════════════════════════════════════════════════════
+// SHARED COMPONENTS
+// ═══════════════════════════════════════════════════════════════
+const Card=({title,sub,children,span=1})=>(
+  <div style={{background:P.card,borderRadius:14,border:`1px solid ${P.border}`,padding:"18px 20px",gridColumn:`span ${span}`,display:"flex",flexDirection:"column"}}>
+    {title&&<div style={{marginBottom:12}}>
+      <div style={{fontSize:13,fontWeight:700,color:P.t,letterSpacing:"0.03em",textTransform:"uppercase"}}>{title}</div>
+      {sub&&<div style={{fontSize:10,color:P.tm,marginTop:2}}>{sub}</div>}
+    </div>}
+    <div style={{flex:1,minHeight:0}}>{children}</div>
+  </div>
+);
+
+const Stat=({label,value,sub,color})=>(
+  <div style={{background:P.card2,borderRadius:11,padding:"14px 16px",border:`1px solid ${P.border}`,flex:"1 1 0"}}>
+    <div style={{fontSize:10,color:P.tm,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:5}}>{label}</div>
+    <div style={{fontSize:24,fontWeight:800,color:color||P.a1,lineHeight:1.1}}>{value}</div>
+    {sub&&<div style={{fontSize:10,color:P.td,marginTop:3}}>{sub}</div>}
+  </div>
+);
+
+const CW=({children,h=260})=><ResponsiveContainer width="100%" height={h}>{children}</ResponsiveContainer>;
+
+const YearSlider=({yearRange,setYearRange,min=2000,max=2025})=>(
+  <div style={{display:"flex",alignItems:"center",gap:10,padding:"8px 14px",background:P.card2,borderRadius:10,border:`1px solid ${P.border}`}}>
+    <span style={{fontSize:10,color:P.tm,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em"}}>Period</span>
+    <input type="range" min={min} max={max} value={yearRange[0]} onChange={e=>setYearRange([+e.target.value,yearRange[1]])} style={{flex:1,accentColor:P.a1,height:4}} />
+    <span style={{fontSize:12,fontWeight:700,color:P.a1,minWidth:32,textAlign:"center"}}>{yearRange[0]}</span>
+    <span style={{fontSize:10,color:P.tm}}>to</span>
+    <input type="range" min={min} max={max} value={yearRange[1]} onChange={e=>setYearRange([yearRange[0],+e.target.value])} style={{flex:1,accentColor:P.a1,height:4}} />
+    <span style={{fontSize:12,fontWeight:700,color:P.a1,minWidth:32,textAlign:"center"}}>{yearRange[1]}</span>
+  </div>
+);
+
+const ViewToggle=({view,setView})=>(
+  <div style={{display:"flex",gap:2,background:P.card2,borderRadius:8,padding:2,border:`1px solid ${P.border}`}}>
+    {["Annual","Quarterly"].map(v=>(
+      <button key={v} onClick={()=>setView(v.toLowerCase())} style={{
+        padding:"5px 14px",borderRadius:6,fontSize:10,fontWeight:700,cursor:"pointer",border:"none",
+        background:view===v.toLowerCase()?P.a1:"transparent",
+        color:view===v.toLowerCase()?"#fff":P.tm,transition:"all 0.2s"
+      }}>{v}</button>
+    ))}
+  </div>
+);
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: OVERVIEW (comprehensive v3)
+// ═══════════════════════════════════════════════════════════════
+const OverviewModule=({yr})=>{
+  const totalFunding=COMPANIES.reduce((s,c)=>s+c.totalFundingUSD,0);
+  const totalPubs=PUBLICATIONS.total.filter(p=>p.year>=yr[0]&&p.year<=yr[1]).reduce((s,p)=>s+p.count,0);
+  const totalProd=PRODUCTS.byYear.filter(p=>p.year>=yr[0]&&p.year<=yr[1]).reduce((s,p)=>s+p.count,0);
+  const totalPat=PATENTS.byYear.filter(p=>p.year>=yr[0]&&p.year<=yr[1]).reduce((s,p)=>s+p.count,0);
+  const totalPfPat=PATENTS.pfByYear.filter(p=>p.year>=yr[0]&&p.year<=yr[1]).reduce((s,p)=>s+p.count,0);
+  const totalTM=COMPANIES.reduce((s,c)=>s+c.trademarks,0);
+  const totalAcq=COMPANIES.reduce((s,c)=>s+c.numAcquisitions,0);
+  const publicCos=COMPANIES.filter(c=>c.ipoStatus==="Public").length;
+  const privateCos=COMPANIES.filter(c=>c.ipoStatus==="Private").length;
+  const delistedCos=COMPANIES.filter(c=>c.ipoStatus==="Delisted").length;
+  const fundedCos=COMPANIES.filter(c=>c.totalFundingUSD>0).length;
+  const regInRange=REGULATORY.byYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]).reduce((s,d)=>s+d.count,0);
+  const prod2024=PRODUCTS.byYear.find(p=>p.year===2024)?.count||0;
+  const prod2025=PRODUCTS.byYear.find(p=>p.year===2025)?.count||0;
+  const prodGrowth=prod2024>0?((prod2025-prod2024)/prod2024*100).toFixed(0):0;
+  const pubPeak=PUBLICATIONS.total.filter(p=>p.year>=yr[0]&&p.year<=yr[1]).reduce((a,b)=>b.count>a.count?b:a,{count:0});
+  const patPeak=PATENTS.byYear.filter(p=>p.year>=yr[0]&&p.year<=yr[1]).reduce((a,b)=>b.count>a.count?b:a,{count:0});
+
+  const combined=PATENTS.byYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]).map(d=>{
+    const pub=PUBLICATIONS.total.find(p=>p.year===d.year);
+    const prod=PRODUCTS.byYear.find(p=>p.year===d.year);
+    const pf=PATENTS.pfByYear.find(p=>p.year===d.year);
+    const reg=REGULATORY.byYear.find(r=>r.year===d.year);
+    return {year:d.year,patents:d.count,pfPatents:pf?.count||0,products:prod?.count||0,publications:pub?.count||0,regulatory:reg?.count||0};
+  });
+
+  const SectionLabel=({text})=>(
+    <div style={{gridColumn:"span 5",fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.1em",color:P.a1,padding:"8px 0 0",borderTop:`1px solid ${P.border}`,marginTop:4}}>{text}</div>
+  );
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      {/* ROW 1: PRIMARY INNOVATION SIGNALS */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:10}}>
+        <Stat label="Publications" value={fN(totalPubs)} color={P.a4} sub={`${yr[0]}–${yr[1]} · Peak: ${pubPeak.year} (${pubPeak.count})`} />
+        <Stat label="Patents Filed" value={fN(totalPat)} color={P.a1} sub={`${fN(totalPfPat)} PF-relevant (${(totalPfPat/totalPat*100).toFixed(0)}%)`} />
+        <Stat label="Product Launches" value={fN(totalProd)} color={P.a3} sub={`2025: ${prod2025} (+${prodGrowth}% YoY)`} />
+        <Stat label="Total Funding" value={fmt(totalFunding)} color={P.a2} sub={`${fundedCos} funded of ${COMPANIES.length}`} />
+        <Stat label="Trademarks" value={fN(totalTM)} color={P.a5} sub={`Company portfolios combined`} />
+      </div>
+
+      {/* ROW 2: IP & REGULATORY */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:10}}>
+        <Stat label="Active Patents" value={fN(PATENTS.byStatus.find(s=>s.status==="ACTIVE")?.count||0)} color="#2dd4a0" sub={`${((PATENTS.byStatus.find(s=>s.status==="ACTIVE")?.count||0)/PATENTS.total*100).toFixed(0)}% of portfolio`} />
+        <Stat label="Pending Patents" value={fN(PATENTS.byStatus.find(s=>s.status==="PENDING")?.count||0)} color="#3db8f5" sub="Awaiting examination" />
+        <Stat label="Regulatory Filings" value={regInRange} color={P.a5} sub={`${yr[0]}–${yr[1]} · ${REGULATORY.byStatus.find(s=>s.status==="Registered")?.count||0} registered (64%)`} />
+        <Stat label="IP Offices" value={REGULATORY.byOffice.length} color="#b065f7" sub="Global jurisdictions" />
+        <Stat label="CPC Classes" value="160" color="#f5793a" sub="Patent technology areas" />
+      </div>
+
+      {/* ROW 3: COMPETITIVE LANDSCAPE */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:10}}>
+        <Stat label="Public Companies" value={publicCos} color="#2dd4a0" sub={`${privateCos} private · ${delistedCos} delisted`} />
+        <Stat label="Acquisitions" value={totalAcq} color={P.a6} sub="J&J (50), BASF (45), Nestle (39)" />
+        <Stat label="Top Patent Holder" value="Nestle" color={P.a1} sub="1,025 patents (Nestec + Nestle SA)" />
+        <Stat label="Top Market" value="China" color={P.a3} sub={`${PRODUCTS.byMarket[0]?.count} products (57%)`} />
+        <Stat label="Top Segment" value="Baby Food" color="#e54d8a" sub={`${PRODUCTS.byCategory[0]?.count} products (58%)`} />
+      </div>
+
+      {/* ROW 4: GROWTH & VELOCITY SIGNALS */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:10}}>
+        <Stat label="PF Startups" value="9" color={P.a2} sub="Helaina, Perfect Day, EVERY Co..." />
+        <Stat label="Avg Funding/Co" value={fmt(totalFunding/fundedCos)} color={P.a5} sub="Across funded companies" />
+        <Stat label="Pet Food Growth" value="2,167%" color="#f0a030" sub="3→68 launches (2018–2025)" />
+        <Stat label="Patent Peak Year" value={patPeak.year} color={P.a1} sub={`${patPeak.count} filings`} />
+        <Stat label="Research Disciplines" value="10+" color={P.a4} sub="Medicine leads (5,411 pubs)" />
+      </div>
+
+      {/* MULTI-DATASET INNOVATION TIMELINE - Enhanced with toggleable layers */}
+      <Card title="Multi-Dataset Innovation Timeline" sub={`${yr[0]}–${yr[1]} — click legend items to toggle. 8 parameters across 5 datasets.`}>
+        {(()=>{
+          const [activeLines,setActiveLines]=useState({publications:true,patents:true,pfPatents:true,products:true,regulatory:true,govFunded:true,fundingRounds:false,fundingAmount:false});
+          const toggle=k=>setActiveLines(prev=>({...prev,[k]:!prev[k]}));
+          const timelineData=PATENTS.byYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]).map(d=>{
+            const pub=PUBLICATIONS.total.find(p=>p.year===d.year);
+            const prod=PRODUCTS.byYear.find(p=>p.year===d.year);
+            const pf=PATENTS.pfByYear.find(p=>p.year===d.year);
+            const reg=REGULATORY.byYear.find(r=>r.year===d.year);
+            const fund=PUBLICATIONS.funding.find(f=>f.year===d.year);
+            const pfPct=pf&&d.count>0?(pf.count/d.count*100).toFixed(1):0;
+            // Funding rounds from FUNDING_TIMELINE
+            const fRounds=FUNDING_TIMELINE.filter(f=>f.lastYear===d.year);
+            const fCount=fRounds.length;
+            const fAmount=fRounds.reduce((s,f)=>s+(f.lastAmount||0),0)/1e6;
+            return {year:d.year,publications:pub?.count||0,patents:d.count,pfPatents:pf?.count||0,pfPct:+pfPct,products:prod?.count||0,regulatory:reg?.count||0,govFunded:fund?.gov||0,fundingRounds:fCount,fundingAmount:Math.round(fAmount)};
+          });
+          const legendItems=[
+            {key:"publications",label:"Publications (Scopus)",color:P.a4},
+            {key:"patents",label:"All Patents (Lens)",color:P.a1},
+            {key:"pfPatents",label:"PF-Relevant Patents",color:P.a2},
+            {key:"products",label:"Product Launches (GNPD)",color:P.a3},
+            {key:"regulatory",label:"Regulatory Filings (GBD)",color:"#2dd4a0"},
+            {key:"govFunded",label:"Gov-Funded Publications",color:P.a5},
+            {key:"fundingRounds",label:"Funding Rounds (#)",color:"#f5793a"},
+            {key:"fundingAmount",label:"Funding Amount ($M)",color:"#0ec7d6"},
+          ];
+          return (<div>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}}>
+              {legendItems.map(l=>(
+                <button key={l.key} onClick={()=>toggle(l.key)} style={{
+                  padding:"4px 12px",borderRadius:16,fontSize:10,fontWeight:600,
+                  border:`1px solid ${l.color}`,cursor:"pointer",transition:"all 0.2s",
+                  background:activeLines[l.key]?`${l.color}22`:"transparent",
+                  color:activeLines[l.key]?l.color:P.tm,opacity:activeLines[l.key]?1:0.35
+                }}>
+                  <span style={{display:"inline-block",width:8,height:8,borderRadius:4,background:l.color,marginRight:6,verticalAlign:"middle",opacity:activeLines[l.key]?1:0.3}} />
+                  {l.label}
+                </button>
+              ))}
+            </div>
+            <CW h={360}>
+              <ComposedChart data={timelineData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+                <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+                <YAxis yAxisId="l" stroke={P.tm} fontSize={10} />
+                <YAxis yAxisId="r" orientation="right" stroke={P.tm} fontSize={10} />
+                <Tooltip {...TT} />
+                {activeLines.publications&&<Area yAxisId="l" type="monotone" dataKey="publications" fill="rgba(27,197,168,0.10)" stroke={P.a4} name="Publications" strokeWidth={2} />}
+                {activeLines.patents&&<Area yAxisId="l" type="monotone" dataKey="patents" fill="rgba(91,141,238,0.08)" stroke={P.a1} name="All Patents" strokeWidth={2} />}
+                {activeLines.pfPatents&&<Line yAxisId="l" type="monotone" dataKey="pfPatents" stroke={P.a2} name="PF Patents" strokeWidth={2} dot={false} />}
+                {activeLines.govFunded&&<Line yAxisId="l" type="monotone" dataKey="govFunded" stroke={P.a5} name="Gov-Funded Pubs" strokeWidth={2} dot={false} strokeDasharray="5 3" />}
+                {activeLines.products&&<Bar yAxisId="r" dataKey="products" fill={P.a3} name="Products" radius={[3,3,0,0]} barSize={12} opacity={0.8} />}
+                {activeLines.regulatory&&<Bar yAxisId="r" dataKey="regulatory" fill="#2dd4a0" name="Regulatory" radius={[3,3,0,0]} barSize={12} opacity={0.7} />}
+                {activeLines.fundingRounds&&<Line yAxisId="r" type="monotone" dataKey="fundingRounds" stroke="#f5793a" name="Funding Rounds" strokeWidth={2.5} dot={{r:4,fill:"#f5793a"}} />}
+                {activeLines.fundingAmount&&<Line yAxisId="r" type="monotone" dataKey="fundingAmount" stroke="#0ec7d6" name="Funding $M" strokeWidth={2.5} dot={{r:4,fill:"#0ec7d6"}} />}
+              </ComposedChart>
+            </CW>
+          </div>);
+        })()}
+      </Card>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:16}}>
+        <Card title="TRL Distribution" sub="Patent portfolio by readiness level">
+          <CW h={220}>
+            <PieChart>
+              <Pie data={PATENTS.byTRL} dataKey="count" nameKey="trl" cx="50%" cy="50%" outerRadius={80} innerRadius={36} paddingAngle={3} label={({trl,percent})=>`${trl} ${(percent*100).toFixed(0)}%`} labelLine={{stroke:P.tm}} fontSize={9}>
+                {PATENTS.byTRL.map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Pie>
+              <Tooltip {...TT} />
+            </PieChart>
+          </CW>
+        </Card>
+        <Card title="Funding Stage Landscape" sub="Latest round type across all companies">
+          <CW h={220}>
+            <PieChart>
+              <Pie data={Object.entries(COMPANIES.reduce((a,c)=>{if(c.lastFundingType){const s=c.lastFundingType;a[s]=(a[s]||0)+1}return a},{})).map(([k,v])=>({name:k,count:v})).sort((a,b)=>b.count-a.count).slice(0,6)} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={80} innerRadius={36} paddingAngle={3} label={({name,percent})=>percent>0.08?name.slice(0,12):""} labelLine={{stroke:P.tm}} fontSize={9}>
+                {[0,1,2,3,4,5].map(i=><Cell key={i} fill={CC[i+4]} />)}
+              </Pie>
+              <Tooltip {...TT} />
+            </PieChart>
+          </CW>
+        </Card>
+        <Card title="Publication vs Patent Correlation" sub="Research output drives IP pipeline">
+          <CW h={220}>
+            <ScatterChart>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="publications" name="Publications" stroke={P.tm} fontSize={9} />
+              <YAxis dataKey="patents" name="Patents" stroke={P.tm} fontSize={9} />
+              <Tooltip {...TT} />
+              <Scatter data={combined.filter(d=>d.publications>0)} fill={P.a1} name="Year">
+                {combined.filter(d=>d.publications>0).map((_,i)=><Cell key={i} fill={CC[i%CC.length]} />)}
+              </Scatter>
+            </ScatterChart>
+          </CW>
+        </Card>
+      </div>
+
+      <Card title="Key Milestones & Strategic Signals" sub="Critical observations from the integrated dataset">
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
+          {[
+            {icon:"📈",title:"Commercialisation Acceleration",text:`Product launches grew ${prodGrowth}% YoY (2024→2025). Q4 2025 hit 121 launches in a single quarter — the highest on record.`,color:P.a3},
+            {icon:"🇨🇳",title:"China Dominance",text:"57% of all product launches are in China (1,195 of 2,109). South Korea, Japan, Vietnam, and Taiwan follow. Western markets remain comparatively underserved.",color:P.a6},
+            {icon:"🧬",title:"PF Patent Share Rising",text:`PF-relevant patents now represent ${(totalPfPat/totalPat*100).toFixed(0)}% of all lactoferrin patents, up from ~41% in 2005. Precision fermentation IP is growing faster than traditional.`,color:P.a2},
+            {icon:"🐾",title:"Pet Food Emerging",text:"Pet Food launches surged 2,167% (3→68) from 2018 to 2025, making it the fastest-growing application segment with lighter regulatory barriers.",color:P.a5},
+            {icon:"⚠️",title:"3 Companies Delisted",text:"Ambrx, Amyris, and Zymergen all delisted — cautionary examples of PF platform plays without clear market focus. Perfect Day facing $134M+ lawsuit.",color:P.a6},
+            {icon:"🏭",title:"TRL 5–6 Concentration",text:`64% of patents sit at TRL 5–6 (development). Only 2% at TRL 7–8. The gap between development and commercialisation is the strategic opportunity window.`,color:P.a1},
+          ].map((m,i)=>(
+            <div key={i} style={{background:P.card2,borderRadius:10,padding:"14px 16px",border:`1px solid ${P.border}`,borderLeft:`3px solid ${m.color}`}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+                <span style={{fontSize:16}}>{m.icon}</span>
+                <span style={{fontSize:11,fontWeight:800,color:P.t}}>{m.title}</span>
+              </div>
+              <div style={{fontSize:10,color:P.td,lineHeight:1.5}}>{m.text}</div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: PUBLICATIONS (from Scopus slides)
+// ═══════════════════════════════════════════════════════════════
+const PublicationsModule=({yr})=>{
+  const filtered=PUBLICATIONS.total.filter(p=>p.year>=yr[0]&&p.year<=yr[1]);
+  const fundFiltered=PUBLICATIONS.funding.filter(p=>p.year>=yr[0]&&p.year<=yr[1]);
+  const totalInRange=filtered.reduce((s,p)=>s+p.count,0);
+  const totalGov=fundFiltered.reduce((s,p)=>s+p.gov,0);
+  const peak=filtered.reduce((a,b)=>b.count>a.count?b:a,{count:0});
+  const cagr=filtered.length>1?((filtered[filtered.length-1].count/filtered[0].count)**(1/(filtered.length-1))-1)*100:0;
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12}}>
+        <Stat label="Total Publications" value={fN(totalInRange)} color={P.a4} sub={`${yr[0]}–${yr[1]}`} />
+        <Stat label="Peak Year" value={peak.year} color={P.a1} sub={`${peak.count} publications`} />
+        <Stat label="Gov Funded" value={fN(totalGov)} color={P.a5} sub="Declared funding" />
+        <Stat label="CAGR" value={`${cagr.toFixed(1)}%`} color={P.a3} sub="Growth rate" />
+      </div>
+
+      <Card title="Publication Volume Over Time" sub={`Scopus lactoferrin + PF + dairy publications ${yr[0]}–${yr[1]}`}>
+        <CW h={280}>
+          <AreaChart data={filtered}>
+            <defs>
+              <linearGradient id="pubGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={P.a4} stopOpacity={0.3}/>
+                <stop offset="95%" stopColor={P.a4} stopOpacity={0.02}/>
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+            <YAxis stroke={P.tm} fontSize={10} />
+            <Tooltip {...TT} />
+            <Area type="monotone" dataKey="count" fill="url(#pubGrad)" stroke={P.a4} name="Publications" strokeWidth={2} />
+          </AreaChart>
+        </CW>
+      </Card>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="Government vs Non-Government Funding" sub="Declared funding sources in publications">
+          <CW h={280}>
+            <BarChart data={fundFiltered}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Legend wrapperStyle={{fontSize:10}} />
+              <Bar dataKey="gov" stackId="s" fill={P.a5} name="Government" barSize={18} />
+              <Bar dataKey="nonGov" stackId="s" fill={P.a1} name="Non-Government" barSize={18} radius={[3,3,0,0]} />
+            </BarChart>
+          </CW>
+        </Card>
+
+        <Card title="Research Discipline Distribution" sub="Top academic fields (cumulative 2000–2025)">
+          <CW h={280}>
+            <BarChart data={PUBLICATIONS.disciplines} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis type="number" stroke={P.tm} fontSize={10} />
+              <YAxis dataKey="name" type="category" stroke={P.tm} fontSize={9} width={120} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" radius={[0,5,5,0]} barSize={16}>
+                {PUBLICATIONS.disciplines.map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+      </div>
+
+      <Card title="Research Theme Evolution (Cumulative)" sub="Application-oriented reclassification of publications over time">
+        <CW h={300}>
+          <LineChart data={PUBLICATIONS.themes}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+            <YAxis stroke={P.tm} fontSize={10} />
+            <Tooltip {...TT} />
+            <Legend wrapperStyle={{fontSize:10}} />
+            <Line type="monotone" dataKey="molecular" stroke="#2dd4a0" name="Molecular Mechanism" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="immune" stroke="#5b8dee" name="Immune / Infection" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="clinical" stroke="#e54d8a" name="Clinical / Therapeutic" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="delivery" stroke="#f5793a" name="Delivery / Materials" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="bioprocess" stroke="#f0a030" name="Bioprocess / Fermentation" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="veterinary" stroke="#e84545" name="Veterinary / Animal" strokeWidth={2} dot={false} />
+          </LineChart>
+        </CW>
+      </Card>
+
+      <Card title="Publication to Patent Lag Analysis" sub="Comparing research output vs patent filings year over year">
+        <CW h={260}>
+          <ComposedChart data={PUBLICATIONS.total.filter(p=>p.year>=yr[0]&&p.year<=yr[1]).map(p=>{
+            const pat=PATENTS.byYear.find(d=>d.year===p.year);
+            return {year:p.year,publications:p.count,patents:pat?.count||0,ratio:pat?(pat.count/p.count).toFixed(1):0};
+          })}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+            <YAxis yAxisId="l" stroke={P.tm} fontSize={10} />
+            <YAxis yAxisId="r" orientation="right" stroke={P.tm} fontSize={10} />
+            <Tooltip {...TT} />
+            <Legend wrapperStyle={{fontSize:10}} />
+            <Bar yAxisId="l" dataKey="publications" fill="rgba(27,197,168,0.5)" name="Publications" barSize={14} radius={[3,3,0,0]} />
+            <Bar yAxisId="l" dataKey="patents" fill="rgba(91,141,238,0.5)" name="Patents" barSize={14} radius={[3,3,0,0]} />
+            <Line yAxisId="r" type="monotone" dataKey="ratio" stroke={P.a3} name="Patent:Pub Ratio" strokeWidth={2} dot={{r:3}} />
+          </ComposedChart>
+        </CW>
+      </Card>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: TRL NAVIGATOR
+// ═══════════════════════════════════════════════════════════════
+const TRLModule=({yr})=>{
+  const trlData=TEMPORAL_PATENTS.trlByYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]);
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:8}}>
+        {TRL_STAGES.map(s=>(
+          <div key={s.id} style={{background:P.card2,border:`1px solid ${P.border}`,borderRadius:12,padding:14,borderTop:`3px solid ${s.color}`}}>
+            <div style={{fontSize:20,marginBottom:4}}>{s.icon}</div>
+            <div style={{fontSize:12,fontWeight:800,color:P.t}}>{s.label}</div>
+            <div style={{fontSize:10,color:s.color,fontWeight:600,marginTop:2}}>{s.title}</div>
+            <div style={{fontSize:9,color:P.tm,marginTop:3}}>{s.desc}</div>
+          </div>
+        ))}
+      </div>
+
+      <Card title="TRL Band Evolution Over Time" sub={`Annual patent filings by estimated TRL band (${yr[0]}–${yr[1]})`}>
+        <CW h={300}>
+          <AreaChart data={trlData}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+            <YAxis stroke={P.tm} fontSize={10} />
+            <Tooltip {...TT} />
+            <Legend wrapperStyle={{fontSize:10}} />
+            <Area type="monotone" dataKey="TRL 1–3" stackId="1" fill="rgba(91,141,238,0.4)" stroke="#5b8dee" name="TRL 1–3 Discovery" />
+            <Area type="monotone" dataKey="TRL 2–4" stackId="1" fill="rgba(124,92,252,0.4)" stroke="#7c5cfc" name="TRL 2–4 Research" />
+            <Area type="monotone" dataKey="TRL 5–6" stackId="1" fill="rgba(229,77,138,0.4)" stroke="#e54d8a" name="TRL 5–6 Development" />
+            <Area type="monotone" dataKey="TRL 7–8" stackId="1" fill="rgba(240,160,48,0.4)" stroke="#f0a030" name="TRL 7–8 Pre-Commercial" />
+          </AreaChart>
+        </CW>
+      </Card>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="TRL Composition Shift" sub="Share of each TRL band per year">
+          <CW h={260}>
+            <AreaChart data={trlData.map(d=>{const tot=d["TRL 1–3"]+d["TRL 2–4"]+d["TRL 5–6"]+d["TRL 7–8"];return{year:d.year,"TRL 1–3":(d["TRL 1–3"]/tot*100).toFixed(1),"TRL 2–4":(d["TRL 2–4"]/tot*100).toFixed(1),"TRL 5–6":(d["TRL 5–6"]/tot*100).toFixed(1),"TRL 7–8":(d["TRL 7–8"]/tot*100).toFixed(1)}})}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis stroke={P.tm} fontSize={10} tickFormatter={v=>`${v}%`} />
+              <Tooltip {...TT} formatter={v=>`${v}%`} />
+              <Legend wrapperStyle={{fontSize:10}} />
+              <Area type="monotone" dataKey="TRL 1–3" stackId="1" fill="rgba(91,141,238,0.5)" stroke="#5b8dee" />
+              <Area type="monotone" dataKey="TRL 2–4" stackId="1" fill="rgba(124,92,252,0.5)" stroke="#7c5cfc" />
+              <Area type="monotone" dataKey="TRL 5–6" stackId="1" fill="rgba(229,77,138,0.5)" stroke="#e54d8a" />
+              <Area type="monotone" dataKey="TRL 7–8" stackId="1" fill="rgba(240,160,48,0.5)" stroke="#f0a030" />
+            </AreaChart>
+          </CW>
+        </Card>
+        <Card title="Innovation Pipeline Summary" sub="Total patents by TRL (all time)">
+          <CW h={260}>
+            <BarChart data={PATENTS.byTRL} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis type="number" stroke={P.tm} fontSize={10} />
+              <YAxis dataKey="trl" type="category" stroke={P.tm} fontSize={10} width={65} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" radius={[0,6,6,0]} barSize={22}>
+                {PATENTS.byTRL.map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: PATENTS (temporal)
+// ═══════════════════════════════════════════════════════════════
+const PatentModule=({yr})=>{
+  const cpcNames={A61K:"Pharma/Cosmetics",C07K:"Peptides/Proteins",C12N:"Microorganisms",A23L:"Food Processing",A23C:"Dairy Products"};
+  const jurData=TEMPORAL_PATENTS.jurisdictionByYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]);
+  const cpcData=TEMPORAL_PATENTS.cpcByYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]);
+  const patYr=PATENTS.byYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]);
+  const pfYr=PATENTS.pfByYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]);
+  const totalInRange=patYr.reduce((s,p)=>s+p.count,0);
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12}}>
+        <Stat label="Patents in Range" value={fN(totalInRange)} color={P.a1} sub={`${yr[0]}–${yr[1]}`} />
+        <Stat label="PF-Relevant" value={fN(pfYr.reduce((s,p)=>s+p.count,0))} color={P.a2} />
+        <Stat label="Active" value={fN(PATENTS.byStatus.find(s=>s.status==="ACTIVE")?.count||0)} color={P.a4} />
+        <Stat label="Peak Year" value={patYr.reduce((a,b)=>b.count>a.count?b:a,{count:0}).year} color={P.a5} />
+      </div>
+
+      <Card title="Patent Filing Trend (All vs PF)" sub={`Year-over-year comparison ${yr[0]}–${yr[1]}`}>
+        <CW h={280}>
+          <AreaChart data={patYr.map(d=>{const pf=pfYr.find(p=>p.year===d.year);return{year:d.year,total:d.count,pf:pf?.count||0,nonPf:d.count-(pf?.count||0)}})}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+            <YAxis stroke={P.tm} fontSize={10} />
+            <Tooltip {...TT} />
+            <Legend wrapperStyle={{fontSize:10}} />
+            <Area type="monotone" dataKey="nonPf" stackId="1" fill="rgba(91,141,238,0.2)" stroke={P.a1} name="Non-PF" />
+            <Area type="monotone" dataKey="pf" stackId="1" fill="rgba(124,92,252,0.3)" stroke={P.a2} name="PF-Flagged" />
+          </AreaChart>
+        </CW>
+      </Card>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="Jurisdiction Trends" sub="Patent filings by jurisdiction over time">
+          <CW h={280}>
+            <LineChart data={jurData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Legend wrapperStyle={{fontSize:10}} />
+              <Line type="monotone" dataKey="US" stroke="#5b8dee" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="WO" stroke="#7c5cfc" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="EP" stroke="#e54d8a" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="CN" stroke="#f0a030" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="JP" stroke="#1bc5a8" strokeWidth={2} dot={false} />
+            </LineChart>
+          </CW>
+        </Card>
+
+        <Card title="CPC Classification Trends" sub="Top 5 primary patent classes over time">
+          <CW h={280}>
+            <LineChart data={cpcData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Legend wrapperStyle={{fontSize:10}} />
+              {["A61K","C07K","C12N","A23L","A23C"].map((k,i)=>(
+                <Line key={k} type="monotone" dataKey={k} stroke={CC[i]} strokeWidth={2} dot={false} name={`${k} ${cpcNames[k]||""}`} />
+              ))}
+            </LineChart>
+          </CW>
+        </Card>
+      </div>
+
+      <Card title="Full CPC Classification Landscape" sub="All 25 patent classes — complete IP coverage map">
+        <CW h={300}>
+          <BarChart data={FULL_CPC} layout="vertical">
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis type="number" stroke={P.tm} fontSize={10} />
+            <YAxis dataKey="cpc" type="category" stroke={P.tm} fontSize={9} width={45} />
+            <Tooltip {...TT} content={({payload})=>payload?.[0]?(<div style={{background:"#162036",border:"1px solid #1e3355",borderRadius:10,padding:"8px 12px"}}><div style={{color:P.t,fontSize:12,fontWeight:700}}>{payload[0].payload.cpc} — {payload[0].payload.name}</div><div style={{color:P.a1,fontSize:12}}>{payload[0].value.toLocaleString()} patents</div></div>):null} />
+            <Bar dataKey="count" radius={[0,5,5,0]} barSize={12}>
+              {FULL_CPC.map((_,i)=><Cell key={i} fill={CC[i%CC.length]} />)}
+            </Bar>
+          </BarChart>
+        </CW>
+      </Card>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="Top Patent Applicants" sub="All-time ranking">
+          <CW h={280}>
+            <BarChart data={PATENTS.byApplicant.slice(0,10)} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis type="number" stroke={P.tm} fontSize={10} />
+              <YAxis dataKey="applicant" type="category" stroke={P.tm} fontSize={9} width={100} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" radius={[0,5,5,0]} barSize={16}>
+                {PATENTS.byApplicant.slice(0,10).map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+
+        <Card title="Patent Legal Status" sub="Current portfolio status distribution">
+          <CW h={280}>
+            <PieChart>
+              <Pie data={PATENTS.byStatus.slice(0,5)} dataKey="count" nameKey="status" cx="50%" cy="50%" outerRadius={95} innerRadius={40} paddingAngle={3} label={({status,percent})=>`${status} ${(percent*100).toFixed(0)}%`} labelLine={{stroke:P.tm}} fontSize={10}>
+                {PATENTS.byStatus.slice(0,5).map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Pie>
+              <Tooltip {...TT} />
+            </PieChart>
+          </CW>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: PRODUCTS (temporal + quarterly)
+// ═══════════════════════════════════════════════════════════════
+const ProductModule=({yr})=>{
+  const [view,setView]=useState("annual");
+  const [activeCats,setActiveCats]=useState({"Baby Food":true,"Dairy":true,"Healthcare":true,"Pet Food":true,"Nutritional Drinks & Other Beverages":true});
+  const toggleCat=c=>setActiveCats(prev=>({...prev,[c]:!prev[c]}));
+  const annualData=PRODUCTS.byYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]);
+  const quarterlyData=TEMPORAL_PRODUCTS.quarterly.filter(d=>{const y=parseInt(d.q);return y>=yr[0]&&y<=yr[1]});
+  const catTemporal=TEMPORAL_PRODUCTS.categoryByYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]);
+  const totalInRange=annualData.reduce((s,d)=>s+d.count,0);
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div style={{display:"flex",gap:12,alignItems:"center"}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,flex:1}}>
+          <Stat label="Products in Range" value={fN(totalInRange)} color={P.a3} sub={`${yr[0]}–${yr[1]}`} />
+          <Stat label="Peak Year" value={annualData.reduce((a,b)=>b.count>a.count?b:a,{count:0}).year} color={P.a1} />
+          <Stat label="Top Market" value="China" color={P.a6} sub={`${PRODUCTS.byMarket[0]?.count} products`} />
+          <Stat label="Top Category" value="Baby Food" color={P.a5} sub={`${PRODUCTS.byCategory[0]?.count} products`} />
+        </div>
+      </div>
+
+      <div style={{display:"flex",gap:12,alignItems:"center",justifyContent:"flex-end"}}>
+        <ViewToggle view={view} setView={setView} />
+      </div>
+
+      <Card title={view==="quarterly"?"Quarterly Product Launches":"Annual Product Launches"} sub={view==="quarterly"?"Quarter-by-quarter granularity":"Year-over-year trend"}>
+        <CW h={280}>
+          {view==="quarterly"?(
+            <BarChart data={quarterlyData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="q" stroke={P.tm} fontSize={9} angle={-35} textAnchor="end" height={50} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" name="Launches" radius={[4,4,0,0]} barSize={16}>
+                {quarterlyData.map((_,i)=><Cell key={i} fill={i%4===0?P.a3:i%4===1?P.a1:i%4===2?P.a2:P.a4} />)}
+              </Bar>
+            </BarChart>
+          ):(
+            <AreaChart data={annualData}>
+              <defs><linearGradient id="prodGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={P.a3} stopOpacity={0.3}/><stop offset="95%" stopColor={P.a3} stopOpacity={0.02}/></linearGradient></defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Area type="monotone" dataKey="count" fill="url(#prodGrad)" stroke={P.a3} name="Launches" strokeWidth={2} />
+            </AreaChart>
+          )}
+        </CW>
+      </Card>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="Category Evolution Over Time (Annual)" sub="Stacked annual view">
+          <CW h={260}>
+            <AreaChart data={catTemporal}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Legend wrapperStyle={{fontSize:10}} />
+              <Area type="monotone" dataKey="Baby Food" stackId="1" fill="rgba(229,77,138,0.4)" stroke="#e54d8a" />
+              <Area type="monotone" dataKey="Dairy" stackId="1" fill="rgba(91,141,238,0.4)" stroke="#5b8dee" />
+              <Area type="monotone" dataKey="Healthcare" stackId="1" fill="rgba(27,197,168,0.4)" stroke="#1bc5a8" />
+              <Area type="monotone" dataKey="Pet Food" stackId="1" fill="rgba(240,160,48,0.4)" stroke="#f0a030" />
+              <Area type="monotone" dataKey="Nutritional Drinks & Other Beverages" stackId="1" fill="rgba(124,92,252,0.4)" stroke="#7c5cfc" name="Nutritional Drinks" />
+            </AreaChart>
+          </CW>
+        </Card>
+
+        <Card title="Geographic Distribution" sub="Product launches by market">
+          <CW h={260}>
+            <BarChart data={PRODUCTS.byMarket}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="market" stroke={P.tm} fontSize={9} angle={-25} textAnchor="end" height={55} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" name="Products" radius={[4,4,0,0]} barSize={22}>
+                {PRODUCTS.byMarket.map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+      </div>
+
+      <Card title="Category Evolution by Quarter — Click to Toggle" sub="Full quarterly dataset 2015 Q1 to 2026 Q1 · Click category buttons to isolate individual trends · Show All / Hide All for quick comparison">
+        <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap",alignItems:"center"}}>
+          {[["Baby Food","#e54d8a"],["Dairy","#5b8dee"],["Healthcare","#1bc5a8"],["Pet Food","#f0a030"],["Nutritional Drinks & Other Beverages","#7c5cfc"]].map(([c,col])=>(
+            <button key={c} onClick={()=>toggleCat(c)} style={{padding:"6px 16px",borderRadius:20,fontSize:11,fontWeight:700,border:`2px solid ${col}`,background:activeCats[c]?`${col}33`:"transparent",color:activeCats[c]?col:P.tm,cursor:"pointer",opacity:activeCats[c]?1:0.3,transition:"all 0.2s"}}>{c==="Nutritional Drinks & Other Beverages"?"Nutritional Drinks":c}</button>
+          ))}
+          <span style={{width:1,height:20,background:P.border,margin:"0 4px"}} />
+          <button onClick={()=>setActiveCats({"Baby Food":true,"Dairy":true,"Healthcare":true,"Pet Food":true,"Nutritional Drinks & Other Beverages":true})} style={{padding:"5px 12px",borderRadius:16,fontSize:10,fontWeight:600,border:`1px solid ${P.border}`,background:"transparent",color:P.a4,cursor:"pointer"}}>Show All</button>
+          <button onClick={()=>setActiveCats({"Baby Food":false,"Dairy":false,"Healthcare":false,"Pet Food":false,"Nutritional Drinks & Other Beverages":false})} style={{padding:"5px 12px",borderRadius:16,fontSize:10,fontWeight:600,border:`1px solid ${P.border}`,background:"transparent",color:P.tm,cursor:"pointer"}}>Hide All</button>
+        </div>
+        <CW h={340}>
+          <BarChart data={QUARTERLY_BY_CAT}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="q" stroke={P.tm} fontSize={8} angle={-45} textAnchor="end" height={55} />
+            <YAxis stroke={P.tm} fontSize={10} />
+            <Tooltip {...TT} />
+            {activeCats["Baby Food"]&&<Bar dataKey="Baby Food" stackId="s" fill="#e54d8a" barSize={14} />}
+            {activeCats["Dairy"]&&<Bar dataKey="Dairy" stackId="s" fill="#5b8dee" barSize={14} />}
+            {activeCats["Healthcare"]&&<Bar dataKey="Healthcare" stackId="s" fill="#1bc5a8" barSize={14} />}
+            {activeCats["Pet Food"]&&<Bar dataKey="Pet Food" stackId="s" fill="#f0a030" barSize={14} />}
+            {activeCats["Nutritional Drinks & Other Beverages"]&&<Bar dataKey="Nutritional Drinks & Other Beverages" stackId="s" fill="#7c5cfc" name="Nutritional Drinks" barSize={14} radius={[3,3,0,0]} />}
+          </BarChart>
+        </CW>
+      </Card>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="Top Product Claims" sub="Positioning claim frequency">
+          <CW h={280}>
+            <BarChart data={PRODUCTS.byClaim.slice(0,10)} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis type="number" stroke={P.tm} fontSize={10} />
+              <YAxis dataKey="claim" type="category" stroke={P.tm} fontSize={9} width={125} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" radius={[0,5,5,0]} barSize={16}>
+                {PRODUCTS.byClaim.slice(0,10).map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+
+        <Card title="Sub-Category Breakdown" sub="Detailed product segmentation">
+          <CW h={280}>
+            <BarChart data={PRODUCTS.bySubCategory} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis type="number" stroke={P.tm} fontSize={10} />
+              <YAxis dataKey="subcategory" type="category" stroke={P.tm} fontSize={9} width={130} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" radius={[0,5,5,0]} barSize={16}>
+                {PRODUCTS.bySubCategory.map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: FUNDING (enhanced v3: small companies, log scale, timeline, Perfect Day)
+// ═══════════════════════════════════════════════════════════════
+const FundingModule=()=>{
+  const [showSmall,setShowSmall]=useState(false);
+  const [showPD,setShowPD]=useState(false);
+  const funded=COMPANIES.filter(c=>c.totalFundingUSD>0).sort((a,b)=>b.totalFundingUSD-a.totalFundingUSD);
+  const smallCos=COMPANIES.filter(c=>c.totalFundingUSD>0&&["$1M to $10M","<$1M","Less than $1M","$10M to $50M"].some(r=>c.revenue.includes(r))).sort((a,b)=>b.totalFundingUSD-a.totalFundingUSD);
+  const displayCos=showSmall?smallCos:funded;
+  const stageData={};
+  displayCos.forEach(c=>{if(c.lastFundingType){let s=c.lastFundingType;stageData[s]=(stageData[s]||0)+1}});
+  const stageChart=Object.entries(stageData).map(([k,v])=>({stage:k,count:v})).sort((a,b)=>b.count-a.count);
+  const timelineData=FUNDING_TIMELINE.filter(d=>d.lastYear).sort((a,b)=>a.lastYear-b.lastYear);
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12}}>
+        <Stat label="Funded Companies" value={funded.length} color={P.a5} sub={`of ${COMPANIES.length}`} />
+        <Stat label="Largest Raise" value={fmt(funded[0]?.totalFundingUSD||0)} color={P.a1} sub={funded[0]?.name} />
+        <Stat label="Small Co. Funded" value={smallCos.length} color={P.a3} sub="Revenue < $50M" />
+        <Stat label="Public" value={COMPANIES.filter(c=>c.ipoStatus==="Public").length} color={P.a4} />
+      </div>
+
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+        <div style={{display:"flex",gap:2,background:P.card2,borderRadius:8,padding:2,border:`1px solid ${P.border}`}}>
+          {[["All Companies",false],["Small Co. (<$50M)",true]].map(([label,val])=>(
+            <button key={label} onClick={()=>setShowSmall(val)} style={{
+              padding:"5px 14px",borderRadius:6,fontSize:10,fontWeight:700,border:"none",
+              background:showSmall===val?P.a1:"transparent",
+              color:showSmall===val?"#fff":P.tm,transition:"all 0.2s"
+            }}>{label}</button>
+          ))}
+        </div>
+        <button onClick={()=>setShowPD(!showPD)} style={{padding:"5px 14px",borderRadius:8,fontSize:10,fontWeight:700,border:`1px solid ${showPD?P.a6:P.border}`,background:showPD?`${P.a6}22`:"transparent",color:showPD?P.a6:P.tm,cursor:"pointer"}}>
+          {showPD?"Hide":"Show"} Perfect Day Case Study
+        </button>
+      </div>
+
+      {showPD&&<Card title="⚠ Perfect Day Case Study — Cautionary Analysis" sub="$802M raised, multiple pivots, ongoing $134M+ lawsuit">
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+          <div>
+            <div style={{fontSize:11,fontWeight:700,color:P.a6,textTransform:"uppercase",marginBottom:8}}>Timeline of Events</div>
+            {PERFECT_DAY_CASE.timeline.map((t,i)=>(
+              <div key={i} style={{display:"flex",gap:10,marginBottom:8}}>
+                <div style={{fontSize:11,fontWeight:800,color:P.a1,minWidth:32}}>{t.year}</div>
+                <div style={{fontSize:11,color:P.td,lineHeight:1.4}}>{t.event}</div>
+              </div>
+            ))}
+          </div>
+          <div>
+            <div style={{fontSize:11,fontWeight:700,color:P.a6,textTransform:"uppercase",marginBottom:8}}>Key Issues</div>
+            {PERFECT_DAY_CASE.keyIssues.map((issue,i)=>(
+              <div key={i} style={{display:"flex",gap:8,marginBottom:6,alignItems:"flex-start"}}>
+                <span style={{color:P.a6,fontSize:14,lineHeight:1}}>•</span>
+                <span style={{fontSize:11,color:P.td,lineHeight:1.4}}>{issue}</span>
+              </div>
+            ))}
+            <div style={{marginTop:12,padding:"8px 12px",background:"rgba(232,69,69,0.08)",borderRadius:8,border:`1px solid ${P.a6}33`}}>
+              <div style={{fontSize:10,fontWeight:700,color:P.a6}}>LESSON FOR PF SECTOR</div>
+              <div style={{fontSize:10,color:P.td,marginTop:4}}>Platform plays without market focus and repeated strategic pivots destroy value even with massive funding. B2B ingredient focus requires disciplined cost management and stable manufacturing partnerships.</div>
+            </div>
+          </div>
+        </div>
+      </Card>}
+
+      <div style={{display:"grid",gridTemplateColumns:"3fr 2fr",gap:16}}>
+        <Card title={showSmall?"Small Company Funding (<$50M Revenue)":"Top Funded Companies"} sub={showSmall?"PF-native startups and small players":"Total funding raised (USD)"}>
+          <CW h={340}>
+            <BarChart data={displayCos.slice(0,12).map(c=>({name:c.name.length>16?c.name.slice(0,14)+"…":c.name,funding:c.totalFundingUSD/1e6}))} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis type="number" stroke={P.tm} fontSize={10} tickFormatter={v=>`$${v}M`} />
+              <YAxis dataKey="name" type="category" stroke={P.tm} fontSize={10} width={105} />
+              <Tooltip {...TT} formatter={v=>`$${v.toFixed(0)}M`} />
+              <Bar dataKey="funding" name="Funding ($M)" radius={[0,6,6,0]} barSize={18}>
+                {displayCos.slice(0,12).map((_,i)=><Cell key={i} fill={CC[i%CC.length]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+
+        <Card title="Funding Stage Mix" sub={showSmall?"Small companies only":"All funded companies"}>
+          <CW h={340}>
+            <PieChart>
+              <Pie data={stageChart.slice(0,8)} dataKey="count" nameKey="stage" cx="50%" cy="50%" outerRadius={110} innerRadius={42} paddingAngle={2} label={({stage,percent})=>percent>0.06?stage.length>14?stage.slice(0,12)+"…":stage:""} labelLine={{stroke:P.tm}} fontSize={10}>
+                {stageChart.slice(0,8).map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Pie>
+              <Tooltip {...TT} />
+            </PieChart>
+          </CW>
+        </Card>
+      </div>
+
+      <Card title="Capital vs Patent Portfolio (Log Scale)" sub="Logarithmic scale reveals patterns across funding magnitudes">
+        <CW h={280}>
+          <ScatterChart>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="funding" name="Funding ($M)" stroke={P.tm} fontSize={10} scale="log" domain={[1,"auto"]} tickFormatter={v=>`$${v}M`} />
+            <YAxis dataKey="patents" name="Patents" stroke={P.tm} fontSize={10} scale="log" domain={[1,"auto"]} />
+            <Tooltip {...TT} formatter={(v,name)=>name==="Funding ($M)"?`$${v.toFixed(0)}M`:v} />
+            <Scatter data={funded.filter(c=>c.patents>0).map(c=>({name:c.name,funding:c.totalFundingUSD/1e6,patents:c.patents}))} fill={P.a1}>
+              {funded.filter(c=>c.patents>0).map((_,i)=><Cell key={i} fill={CC[i%CC.length]} />)}
+            </Scatter>
+          </ScatterChart>
+        </CW>
+      </Card>
+
+      <Card title="Funding Timeline" sub="When companies raised capital — amount as proportion of total landscape funding">
+        <CW h={300}>
+          <ComposedChart data={timelineData.reduce((acc,d)=>{const existing=acc.find(a=>a.year===d.lastYear);if(existing){existing.count++;existing.totalAmount+=(d.lastAmount||0)/1e6}else{acc.push({year:d.lastYear,count:1,totalAmount:(d.lastAmount||0)/1e6})}return acc},[]).sort((a,b)=>a.year-b.year)}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+            <YAxis yAxisId="l" stroke={P.tm} fontSize={10} tickFormatter={v=>`$${v}M`} />
+            <YAxis yAxisId="r" orientation="right" stroke={P.tm} fontSize={10} />
+            <Tooltip {...TT} />
+            <Legend wrapperStyle={{fontSize:10}} />
+            <Bar yAxisId="l" dataKey="totalAmount" fill={P.a5} name="Amount Raised ($M)" radius={[4,4,0,0]} barSize={20} opacity={0.8} />
+            <Line yAxisId="r" type="monotone" dataKey="count" stroke={P.a1} name="Number of Rounds" strokeWidth={2} dot={{r:4}} />
+          </ComposedChart>
+        </CW>
+      </Card>
+
+      <Card title="Funding Proportion by Company" sub="Each company's share of total landscape funding ($30.3B)">
+        <CW h={280}>
+          <BarChart data={FUNDING_TIMELINE.slice(0,15).map(c=>({name:c.name.length>14?c.name.slice(0,12)+"…":c.name,pct:c.pctOfTotal}))}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="name" stroke={P.tm} fontSize={9} angle={-35} textAnchor="end" height={60} />
+            <YAxis stroke={P.tm} fontSize={10} tickFormatter={v=>`${v}%`} />
+            <Tooltip {...TT} formatter={v=>`${v}%`} />
+            <Bar dataKey="pct" name="% of Total Funding" radius={[4,4,0,0]} barSize={22}>
+              {FUNDING_TIMELINE.slice(0,15).map((_,i)=><Cell key={i} fill={CC[i%CC.length]} />)}
+            </Bar>
+          </BarChart>
+        </CW>
+      </Card>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: REGULATORY (temporal)
+// ═══════════════════════════════════════════════════════════════
+const RegulatoryModule=({yr})=>{
+  const filtered=REGULATORY.byYear.filter(d=>d.year>=yr[0]&&d.year<=yr[1]);
+  const totalInRange=filtered.reduce((s,d)=>s+d.count,0);
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12}}>
+        <Stat label="Filings in Range" value={totalInRange} color={P.a4} sub={`${yr[0]}–${yr[1]}`} />
+        <Stat label="Registered" value={REGULATORY.byStatus.find(s=>s.status==="Registered")?.count||0} color="#2dd4a0" />
+        <Stat label="Pending" value={REGULATORY.byStatus.find(s=>s.status==="Pending")?.count||0} color={P.a5} />
+        <Stat label="Peak Year" value={filtered.reduce((a,b)=>b.count>a.count?b:a,{count:0}).year} color={P.a1} />
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="Regulatory Filing Timeline" sub={`Trademark filings by year ${yr[0]}–${yr[1]}`}>
+          <CW h={260}>
+            <BarChart data={filtered}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" name="Filings" fill={P.a4} radius={[4,4,0,0]} barSize={20} />
+            </BarChart>
+          </CW>
+        </Card>
+
+        <Card title="Filing Status" sub="Current trademark registration status">
+          <CW h={260}>
+            <PieChart>
+              <Pie data={REGULATORY.byStatus} dataKey="count" nameKey="status" cx="50%" cy="50%" outerRadius={90} innerRadius={38} paddingAngle={4} label={({status,count})=>`${status} (${count})`} labelLine={{stroke:P.tm}} fontSize={10}>
+                {REGULATORY.byStatus.map((_,i)=><Cell key={i} fill={["#2dd4a0","#e84545","#f0a030","#4d6488"][i]} />)}
+              </Pie>
+              <Tooltip {...TT} />
+            </PieChart>
+          </CW>
+        </Card>
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="Filings by IP Office" sub="Geographic distribution">
+          <CW h={280}>
+            <BarChart data={REGULATORY.byOffice} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis type="number" stroke={P.tm} fontSize={10} />
+              <YAxis dataKey="office" type="category" stroke={P.tm} fontSize={9} width={105} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" radius={[0,5,5,0]} barSize={16}>
+                {REGULATORY.byOffice.map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+        <Card title="Top Trademark Holders" sub="Companies with most registrations">
+          <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            {REGULATORY.byOwner.map((o,i)=>(
+              <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",background:P.card2,borderRadius:8}}>
+                <div style={{fontSize:18,fontWeight:800,color:CC[i],minWidth:28}}>{i+1}</div>
+                <div style={{flex:1,fontSize:12,fontWeight:600,color:P.t}}>{o.owner}</div>
+                <div style={{fontSize:18,fontWeight:800,color:P.a4}}>{o.count}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      <Card title="Trademark Holders Over Time" sub="Filing activity by top owners per year">
+        <CW h={280}>
+          <BarChart data={TM_TEMPORAL}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+            <YAxis stroke={P.tm} fontSize={10} />
+            <Tooltip {...TT} />
+            <Legend wrapperStyle={{fontSize:10}} />
+            {TM_OWNERS.map((o,i)=>(
+              <Bar key={o} dataKey={o} stackId="s" fill={CC[i]} name={o} barSize={24} />
+            ))}
+          </BarChart>
+        </CW>
+      </Card>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: COMPETITIVE
+// ═══════════════════════════════════════════════════════════════
+const CompetitiveModule=()=>{
+  const sorted=[...COMPANIES].sort((a,b)=>b.totalFundingUSD-a.totalFundingUSD);
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <Card title="Company Comparison Matrix" sub="All 35 companies across key dimensions">
+        <div style={{overflowX:"auto",maxHeight:420}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
+            <thead>
+              <tr style={{borderBottom:`2px solid ${P.border}`,position:"sticky",top:0,background:P.card,zIndex:1}}>
+                {["Company","Location","Revenue","Total Funding","Patents","TMs","Acq.","IPO","Stage"].map(h=>(
+                  <th key={h} style={{padding:"7px 8px",textAlign:"left",color:P.tm,fontWeight:700,fontSize:9,textTransform:"uppercase",letterSpacing:"0.05em"}}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((c,i)=>(
+                <tr key={i} style={{borderBottom:`1px solid ${P.border}22`}}>
+                  <td style={{padding:"6px 8px",color:P.a1,fontWeight:700,fontSize:11,whiteSpace:"nowrap"}}>{c.name}</td>
+                  <td style={{padding:"6px 8px",color:P.td,fontSize:10}}>{c.location}</td>
+                  <td style={{padding:"6px 8px",color:P.t,fontSize:10}}>{c.revenue||"—"}</td>
+                  <td style={{padding:"6px 8px",color:P.a5,fontWeight:600}}>{c.totalFundingUSD>0?fmt(c.totalFundingUSD):"—"}</td>
+                  <td style={{padding:"6px 8px",color:P.t}}>{c.patents>0?fN(c.patents):"—"}</td>
+                  <td style={{padding:"6px 8px",color:P.t}}>{c.trademarks>0?c.trademarks:"—"}</td>
+                  <td style={{padding:"6px 8px",color:P.t}}>{c.numAcquisitions>0?c.numAcquisitions:"—"}</td>
+                  <td style={{padding:"6px 8px"}}><span style={{fontSize:9,padding:"2px 7px",borderRadius:8,fontWeight:700,background:c.ipoStatus==="Public"?"rgba(45,212,160,0.12)":c.ipoStatus==="Private"?"rgba(91,141,238,0.12)":"rgba(232,69,69,0.12)",color:c.ipoStatus==="Public"?"#2dd4a0":c.ipoStatus==="Private"?P.a1:P.a6}}>{c.ipoStatus}</span></td>
+                  <td style={{padding:"6px 8px",fontSize:10,color:P.td}}>{c.lastFundingType||"—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="Competitive Positioning Radar" sub="Normalised scores for key PF players">
+          <CW h={280}>
+            <RadarChart cx="50%" cy="50%" outerRadius={95} data={[
+              {dim:"Funding",...Object.fromEntries(["Nestle","BASF","Ginkgo Bioworks","Perfect Day","Helaina"].map(n=>{const c=COMPANIES.find(co=>co.name===n);const mx=Math.max(...COMPANIES.map(x=>x.totalFundingUSD));return[n,c?Math.round(c.totalFundingUSD/mx*100):0]}))},
+              {dim:"Patents",...Object.fromEntries(["Nestle","BASF","Ginkgo Bioworks","Perfect Day","Helaina"].map(n=>{const c=COMPANIES.find(co=>co.name===n);const mx=Math.max(...COMPANIES.map(x=>x.patents));return[n,c?Math.round(c.patents/mx*100):0]}))},
+              {dim:"Trademarks",...Object.fromEntries(["Nestle","BASF","Ginkgo Bioworks","Perfect Day","Helaina"].map(n=>{const c=COMPANIES.find(co=>co.name===n);const mx=Math.max(...COMPANIES.map(x=>x.trademarks));return[n,c?Math.round(c.trademarks/mx*100):0]}))},
+              {dim:"Acquisitions",...Object.fromEntries(["Nestle","BASF","Ginkgo Bioworks","Perfect Day","Helaina"].map(n=>{const c=COMPANIES.find(co=>co.name===n);const mx=Math.max(...COMPANIES.map(x=>x.numAcquisitions));return[n,c?Math.round(c.numAcquisitions/mx*100):0]}))},
+            ]}>
+              <PolarGrid stroke={P.border} />
+              <PolarAngleAxis dataKey="dim" stroke={P.tm} fontSize={10} />
+              {["Nestle","BASF","Ginkgo Bioworks","Perfect Day","Helaina"].map((n,i)=>(
+                <Radar key={n} name={n} dataKey={n} stroke={CC[i]} fill={CC[i]} fillOpacity={0.08} />
+              ))}
+              <Legend wrapperStyle={{fontSize:10}} />
+              <Tooltip {...TT} />
+            </RadarChart>
+          </CW>
+        </Card>
+
+        <Card title="Geographic Headquarters" sub="Company distribution by country">
+          <CW h={280}>
+            <BarChart data={Object.entries(COMPANIES.reduce((a,c)=>{a[c.location]=(a[c.location]||0)+1;return a},{})).map(([k,v])=>({loc:k,count:v})).sort((a,b)=>b.count-a.count)}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="loc" stroke={P.tm} fontSize={9} angle={-20} textAnchor="end" height={48} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" name="Companies" radius={[4,4,0,0]} barSize={24}>
+                {Array(10).fill(0).map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: SEGMENTS
+// ═══════════════════════════════════════════════════════════════
+const SegmentModule=()=>{
+  const segments=[
+    {name:"Infant Nutrition",products:1216,patents:8200,growth:"High",color:P.a3},
+    {name:"Supplements",products:265,patents:6100,growth:"High",color:P.a1},
+    {name:"Dairy",products:269,patents:4800,growth:"Medium",color:P.a2},
+    {name:"Functional Bev.",products:177,patents:2100,growth:"Medium",color:P.a4},
+    {name:"Pet Nutrition",products:146,patents:900,growth:"Emerging",color:P.a5},
+    {name:"Pharma",products:30,patents:14200,growth:"High",color:P.a6},
+    {name:"Cosmetics",products:45,patents:1800,growth:"Emerging",color:"#f5793a"},
+  ];
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <Card title="Segment Opportunity Matrix" sub="Products vs patent coverage — identify whitespace">
+        <CW h={300}>
+          <BarChart data={segments}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+            <XAxis dataKey="name" stroke={P.tm} fontSize={10} />
+            <YAxis yAxisId="l" stroke={P.tm} fontSize={10} />
+            <YAxis yAxisId="r" orientation="right" stroke={P.tm} fontSize={10} />
+            <Tooltip {...TT} />
+            <Legend wrapperStyle={{fontSize:10}} />
+            <Bar yAxisId="l" dataKey="products" name="Products" radius={[4,4,0,0]} barSize={20}>
+              {segments.map((s,i)=><Cell key={i} fill={s.color} />)}
+            </Bar>
+            <Bar yAxisId="r" dataKey="patents" name="Related Patents" fill="rgba(91,141,238,0.3)" radius={[4,4,0,0]} barSize={20} />
+          </BarChart>
+        </CW>
+      </Card>
+
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12}}>
+        {segments.slice(0,4).map((s,i)=>(
+          <div key={i} style={{background:P.card2,borderRadius:12,padding:16,borderTop:`3px solid ${s.color}`}}>
+            <div style={{fontSize:13,fontWeight:800,color:P.t,marginBottom:10}}>{s.name}</div>
+            {[["Products",s.products,s.color],["Patents",fN(s.patents),P.t],["Growth",s.growth,s.growth==="High"?"#2dd4a0":s.growth==="Medium"?P.a5:P.a1]].map(([l,v,c])=>(
+              <div key={l} style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
+                <span style={{fontSize:10,color:P.tm}}>{l}</span>
+                <span style={{fontSize:12,fontWeight:700,color:c}}>{v}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: INDICATORS
+// ═══════════════════════════════════════════════════════════════
+const IndicatorsModule=()=>{
+  const maxF=Math.max(...COMPANIES.map(x=>x.totalFundingUSD));
+  const maxP=Math.max(...COMPANIES.map(x=>x.patents));
+  const maxT=Math.max(...COMPANIES.map(x=>x.trademarks));
+  const indicators=COMPANIES.filter(c=>c.totalFundingUSD>0||c.patents>0).map(c=>({
+    name:c.name,
+    pi:maxP>0?Math.round(c.patents/maxP*100):0,
+    fi:maxF>0?Math.round(c.totalFundingUSD/maxF*100):0,
+    ti:maxT>0?Math.round(c.trademarks/maxT*100):0,
+    rr:Math.min(100,Math.round(((c.trademarks>0?30:0)+(c.ipoStatus==="Public"?30:0)+(c.numAcquisitions>0?20:0)+(c.patents>50?20:0)))),
+  })).sort((a,b)=>(b.pi+b.fi)-(a.pi+a.fi)).slice(0,12);
+
+  const Bar2=({value,color,label})=>(
+    <div style={{flex:1}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}>
+        <span style={{fontSize:9,color:P.tm}}>{label}</span>
+        <span style={{fontSize:10,fontWeight:700,color}}>{value}%</span>
+      </div>
+      <div style={{height:5,background:P.border,borderRadius:3,overflow:"hidden"}}>
+        <div style={{height:"100%",width:`${value}%`,background:color,borderRadius:3}} />
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div style={{padding:"12px 16px",background:P.card2,borderRadius:10,border:`1px solid ${P.border}`,fontSize:11,color:P.td,lineHeight:1.5}}>
+        Four independent strategic indicators: <strong style={{color:P.t}}>Patent Intensity</strong> (portfolio size normalised), <strong style={{color:P.t}}>Funding Intensity</strong> (capital raised normalised), <strong style={{color:P.t}}>Trademark Intensity</strong> (brand protection), and <strong style={{color:P.t}}>Regulatory Readiness</strong> (composite of TM, IPO, acquisitions, patents).
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <Card title="Patent Intensity Index" sub="Normalised to largest portfolio">
+          <CW h={280}>
+            <BarChart data={[...indicators].sort((a,b)=>b.pi-a.pi).slice(0,10)} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis type="number" stroke={P.tm} fontSize={10} domain={[0,100]} tickFormatter={v=>`${v}%`} />
+              <YAxis dataKey="name" type="category" stroke={P.tm} fontSize={9} width={100} />
+              <Tooltip {...TT} formatter={v=>`${v}%`} />
+              <Bar dataKey="pi" name="Patent %" radius={[0,5,5,0]} barSize={16}>
+                {indicators.slice(0,10).map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+        <Card title="Funding Intensity Index" sub="Normalised to largest capital raise">
+          <CW h={280}>
+            <BarChart data={[...indicators].sort((a,b)=>b.fi-a.fi).slice(0,10)} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis type="number" stroke={P.tm} fontSize={10} domain={[0,100]} tickFormatter={v=>`${v}%`} />
+              <YAxis dataKey="name" type="category" stroke={P.tm} fontSize={9} width={100} />
+              <Tooltip {...TT} formatter={v=>`${v}%`} />
+              <Bar dataKey="fi" name="Funding %" radius={[0,5,5,0]} barSize={16}>
+                {indicators.slice(0,10).map((_,i)=><Cell key={i} fill={CC[i]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+      </div>
+
+      <Card title="Strategic Indicator Dashboard" sub="All four indicators per company">
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
+          {indicators.slice(0,9).map((c,i)=>(
+            <div key={i} style={{background:P.card2,borderRadius:10,padding:"12px 14px",border:`1px solid ${P.border}`}}>
+              <div style={{fontSize:12,fontWeight:800,color:P.t,marginBottom:8}}>{c.name}</div>
+              <div style={{display:"flex",flexDirection:"column",gap:6}}>
+                <Bar2 value={c.pi} color={P.a1} label="Patent" />
+                <Bar2 value={c.fi} color={P.a5} label="Funding" />
+                <Bar2 value={c.ti} color={P.a3} label="Trademark" />
+                <Bar2 value={c.rr} color={P.a4} label="Reg. Ready" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+
+// ═══════════════════════════════════════════════════════════════
+// MODULE: BENCHMARKING (Lactoferrin vs Lactoglobulin)
+// ═══════════════════════════════════════════════════════════════
+const BenchmarkModule=({yr})=>{
+  const [subTab,setSubTab]=useState("comparison");
+  const lfFiltered=PUBLICATIONS.total.filter(p=>p.year>=yr[0]&&p.year<=yr[1]);
+  const lgFiltered=LACTOGLOBULIN.pubsByYear.filter(p=>p.year>=yr[0]&&p.year<=yr[1]);
+  const lfTotal=lfFiltered.reduce((s,p)=>s+p.count,0);
+  const lgTotal=lgFiltered.reduce((s,p)=>s+p.count,0);
+  const lfPeak=lfFiltered.reduce((a,b)=>b.count>a.count?b:a,{count:0});
+  const lgPeak=lgFiltered.reduce((a,b)=>b.count>a.count?b:a,{count:0});
+  const lfCagr=lfFiltered.length>1?((lfFiltered[lfFiltered.length-1].count/lfFiltered[0].count)**(1/(lfFiltered.length-1))-1)*100:0;
+  const lgCagr=lgFiltered.length>1?((lgFiltered[lgFiltered.length-1].count/lgFiltered[0].count)**(1/(lgFiltered.length-1))-1)*100:0;
+
+  const comparisonData=lfFiltered.map(lf=>{
+    const lg=lgFiltered.find(l=>l.year===lf.year);
+    return {year:lf.year,lactoferrin:lf.count,lactoglobulin:lg?.count||0,ratio:lg?.count>0?(lf.count/lg.count).toFixed(1):0};
+  });
+
+  const fundingComp=PUBLICATIONS.funding.filter(f=>f.year>=yr[0]&&f.year<=yr[1]).map(lf=>{
+    const lg=LACTOGLOBULIN.funding.find(l=>l.year===lf.year);
+    return {year:lf.year,lfGov:lf.gov,lfNonGov:lf.nonGov,lgGov:lg?.gov||0,lgNonGov:lg?.nonGov||0,lfTotal:lf.gov+lf.nonGov,lgTotal:(lg?.gov||0)+(lg?.nonGov||0)};
+  });
+
+  const cumulativeData=comparisonData.reduce((acc,d)=>{
+    const prev=acc.length>0?acc[acc.length-1]:{lfCum:0,lgCum:0};
+    acc.push({year:d.year,lfCum:prev.lfCum+d.lactoferrin,lgCum:prev.lgCum+d.lactoglobulin});
+    return acc;
+  },[]);
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div style={{display:"flex",gap:2,background:P.card2,borderRadius:10,padding:3,border:`1px solid ${P.border}`,alignSelf:"flex-start"}}>
+        {[["comparison","Comparison"],["lactoglobulin","β-Lactoglobulin Profile"]].map(([id,label])=>(
+          <button key={id} onClick={()=>setSubTab(id)} style={{
+            padding:"7px 20px",borderRadius:8,fontSize:11,fontWeight:700,border:"none",
+            background:subTab===id?P.a1:"transparent",color:subTab===id?"#fff":P.tm,transition:"all 0.2s"
+          }}>{label}</button>
+        ))}
+      </div>
+
+      {subTab==="comparison"?(<>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12}}>
+          <Stat label="Lactoferrin Pubs" value={fN(lfTotal)} color={P.a4} sub={`Peak: ${lfPeak.year} (${lfPeak.count})`} />
+          <Stat label="Lactoglobulin Pubs" value={fN(lgTotal)} color={P.a5} sub={`Peak: ${lgPeak.year} (${lgPeak.count})`} />
+          <Stat label="LF:LG Ratio" value={`${(lfTotal/lgTotal).toFixed(1)}x`} color={P.a3} sub="Lactoferrin leads" />
+          <Stat label="CAGR Comparison" value={`${lfCagr.toFixed(1)}% vs ${lgCagr.toFixed(1)}%`} color={P.a1} sub="LF vs LG growth rate" />
+        </div>
+
+        <Card title="Publication Volume: Lactoferrin vs β-Lactoglobulin" sub={`Head-to-head annual comparison ${yr[0]}–${yr[1]}`}>
+          <CW h={320}>
+            <ComposedChart data={comparisonData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis yAxisId="l" stroke={P.tm} fontSize={10} />
+              <YAxis yAxisId="r" orientation="right" stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Legend wrapperStyle={{fontSize:10}} />
+              <Area yAxisId="l" type="monotone" dataKey="lactoferrin" fill="rgba(27,197,168,0.15)" stroke={P.a4} name="Lactoferrin" strokeWidth={2} />
+              <Area yAxisId="l" type="monotone" dataKey="lactoglobulin" fill="rgba(240,160,48,0.15)" stroke={P.a5} name="β-Lactoglobulin" strokeWidth={2} />
+              <Line yAxisId="r" type="monotone" dataKey="ratio" stroke={P.a3} name="LF:LG Ratio" strokeWidth={2} dot={{r:3}} />
+            </ComposedChart>
+          </CW>
+        </Card>
+
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+          <Card title="Cumulative Publication Growth" sub="Total papers accumulated over time">
+            <CW h={280}>
+              <AreaChart data={cumulativeData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+                <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+                <YAxis stroke={P.tm} fontSize={10} />
+                <Tooltip {...TT} />
+                <Legend wrapperStyle={{fontSize:10}} />
+                <Area type="monotone" dataKey="lfCum" fill="rgba(27,197,168,0.2)" stroke={P.a4} name="Lactoferrin (cumulative)" strokeWidth={2} />
+                <Area type="monotone" dataKey="lgCum" fill="rgba(240,160,48,0.2)" stroke={P.a5} name="β-Lactoglobulin (cumulative)" strokeWidth={2} />
+              </AreaChart>
+            </CW>
+          </Card>
+
+          <Card title="Funded Research Comparison" sub="Government-funded publications side by side">
+            <CW h={280}>
+              <BarChart data={fundingComp}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+                <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+                <YAxis stroke={P.tm} fontSize={10} />
+                <Tooltip {...TT} />
+                <Legend wrapperStyle={{fontSize:10}} />
+                <Bar dataKey="lfGov" fill={P.a4} name="LF Gov-Funded" barSize={10} />
+                <Bar dataKey="lgGov" fill={P.a5} name="LG Gov-Funded" barSize={10} />
+              </BarChart>
+            </CW>
+          </Card>
+        </div>
+
+        <Card title="Growth Divergence Analysis" sub="The gap between lactoferrin and lactoglobulin research output has widened significantly since 2019">
+          <CW h={260}>
+            <AreaChart data={comparisonData.map(d=>({year:d.year,gap:d.lactoferrin-d.lactoglobulin}))}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Area type="monotone" dataKey="gap" fill="rgba(229,77,138,0.2)" stroke={P.a3} name="Publication Gap (LF minus LG)" strokeWidth={2} />
+            </AreaChart>
+          </CW>
+        </Card>
+
+        <Card title="Strategic Interpretation" sub="What the benchmark tells us">
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
+            {[
+              {title:"Market Signal",text:`Lactoferrin publications outnumber lactoglobulin ${(lfTotal/lgTotal).toFixed(1)}x, indicating significantly higher research and commercial interest. The gap is widening, not closing.`,color:P.a4},
+              {title:"Funding Confidence",text:"Government funding for lactoferrin research is 5-8x higher than lactoglobulin, reflecting stronger institutional confidence in lactoferrin's therapeutic and nutritional potential.",color:P.a5},
+              {title:"Growth Trajectory",text:`Lactoferrin CAGR of ${lfCagr.toFixed(1)}% vs lactoglobulin's ${lgCagr.toFixed(1)}%. Lactoferrin research is accelerating while lactoglobulin has plateaued around 100 papers/year since 2010.`,color:P.a3},
+            ].map((m,i)=>(
+              <div key={i} style={{background:P.card2,borderRadius:10,padding:"14px 16px",border:`1px solid ${P.border}`,borderLeft:`3px solid ${m.color}`}}>
+                <div style={{fontSize:11,fontWeight:800,color:P.t,marginBottom:6}}>{m.title}</div>
+                <div style={{fontSize:10,color:P.td,lineHeight:1.5}}>{m.text}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </>):(<>
+        {/* LACTOGLOBULIN STANDALONE TAB */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12}}>
+          <Stat label="Total Publications" value={fN(lgTotal)} color={P.a5} sub={`${yr[0]}–${yr[1]}`} />
+          <Stat label="Peak Year" value={lgPeak.year} color={P.a1} sub={`${lgPeak.count} publications`} />
+          <Stat label="All-Time Total" value={fN(LACTOGLOBULIN.total)} color={P.a2} sub="Scopus 2000–2025" />
+          <Stat label="CAGR" value={`${lgCagr.toFixed(1)}%`} color={P.a3} sub="Growth rate" />
+        </div>
+
+        <Card title="β-Lactoglobulin Publication Volume" sub={`Annual output ${yr[0]}–${yr[1]}`}>
+          <CW h={280}>
+            <AreaChart data={lgFiltered}>
+              <defs><linearGradient id="lgGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={P.a5} stopOpacity={0.3}/><stop offset="95%" stopColor={P.a5} stopOpacity={0.02}/></linearGradient></defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Area type="monotone" dataKey="count" fill="url(#lgGrad)" stroke={P.a5} name="Publications" strokeWidth={2} />
+            </AreaChart>
+          </CW>
+        </Card>
+
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+          <Card title="Funding Sources" sub="Government vs non-government funded publications">
+            <CW h={280}>
+              <BarChart data={LACTOGLOBULIN.funding.filter(f=>f.year>=yr[0]&&f.year<=yr[1])}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+                <XAxis dataKey="year" stroke={P.tm} fontSize={10} />
+                <YAxis stroke={P.tm} fontSize={10} />
+                <Tooltip {...TT} />
+                <Legend wrapperStyle={{fontSize:10}} />
+                <Bar dataKey="gov" stackId="s" fill={P.a5} name="Government" barSize={18} />
+                <Bar dataKey="nonGov" stackId="s" fill={P.a1} name="Non-Government" barSize={18} radius={[3,3,0,0]} />
+              </BarChart>
+            </CW>
+          </Card>
+
+          <Card title="Top Journal Sources" sub="Where β-lactoglobulin research is published">
+            <CW h={280}>
+              <BarChart data={LACTOGLOBULIN.sources} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+                <XAxis type="number" stroke={P.tm} fontSize={10} />
+                <YAxis dataKey="name" type="category" stroke={P.tm} fontSize={8} width={130} />
+                <Tooltip {...TT} />
+                <Bar dataKey="count" radius={[0,5,5,0]} barSize={14}>
+                  {LACTOGLOBULIN.sources.map((_,i)=><Cell key={i} fill={CC[i%CC.length]} />)}
+                </Bar>
+              </BarChart>
+            </CW>
+          </Card>
+        </div>
+
+        <Card title="Top Research Keywords" sub="Most frequent author keywords in β-lactoglobulin publications">
+          <CW h={280}>
+            <BarChart data={LACTOGLOBULIN.keywords}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1a2744" />
+              <XAxis dataKey="name" stroke={P.tm} fontSize={8} angle={-35} textAnchor="end" height={70} />
+              <YAxis stroke={P.tm} fontSize={10} />
+              <Tooltip {...TT} />
+              <Bar dataKey="count" name="Keyword Frequency" radius={[4,4,0,0]} barSize={22}>
+                {LACTOGLOBULIN.keywords.map((_,i)=><Cell key={i} fill={CC[i%CC.length]} />)}
+              </Bar>
+            </BarChart>
+          </CW>
+        </Card>
+      </>)}
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// MAIN APP
+// ═══════════════════════════════════════════════════════════════
+export default function App(){
+  const [mod,setMod]=useState("overview");
+  const [yr,setYr]=useState([2005,2025]);
+
+  const render=()=>{
+    switch(mod){
+      case "overview": return <OverviewModule yr={yr}/>;
+      case "trl": return <TRLModule yr={yr}/>;
+      case "publications": return <PublicationsModule yr={yr}/>;
+      case "funding": return <FundingModule />;
+      case "patents": return <PatentModule yr={yr}/>;
+      case "regulatory": return <RegulatoryModule yr={yr}/>;
+      case "products": return <ProductModule yr={yr}/>;
+      case "competitive": return <CompetitiveModule />;
+      case "segments": return <SegmentModule />;
+      case "indicators": return <IndicatorsModule />;
+      case "benchmark": return <BenchmarkModule yr={yr}/>;
+      default: return <OverviewModule yr={yr}/>;
+    }
+  };
+
+  return (
+    <div style={{minHeight:"100vh",background:P.bg,color:P.t,fontFamily:"'DM Sans','Segoe UI',system-ui,sans-serif"}}>
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+      <div style={{padding:"16px 24px 0",borderBottom:`1px solid ${P.border}`}}>
+        <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:12}}>
+          <div>
+            <div style={{fontSize:10,textTransform:"uppercase",letterSpacing:"0.14em",color:P.a1,fontWeight:700,marginBottom:3}}>Precision Fermentation Intelligence</div>
+            <h1 style={{fontSize:20,fontWeight:800,margin:0,background:"linear-gradient(135deg,#5b8dee,#7c5cfc)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>Lactoferrin Competitive Landscape</h1>
+            <div style={{fontSize:10,color:P.tm,marginTop:3}}>35 companies · 36.9K patents · 13.4K publications · 2.1K products · 91 regulatory filings</div>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:6,alignItems:"flex-end"}}>
+            <div style={{padding:"4px 10px",background:P.card2,borderRadius:6,fontSize:9,color:P.tm,border:`1px solid ${P.border}`}}>Crunchbase · Lens.org · Scopus · Mintel GNPD · WIPO GBD</div>
+          </div>
+        </div>
+
+        <div style={{display:"flex",gap:2,overflowX:"auto",paddingBottom:0}}>
+          {MODULES.map(m=>(
+            <button key={m.id} onClick={()=>setMod(m.id)} style={{
+              padding:"8px 14px",fontSize:11,fontWeight:700,cursor:"pointer",
+              background:mod===m.id?P.card:"transparent",
+              color:mod===m.id?P.a1:P.tm,
+              border:"none",borderBottom:mod===m.id?`2px solid ${P.a1}`:"2px solid transparent",
+              borderRadius:"6px 6px 0 0",transition:"all 0.15s",whiteSpace:"nowrap",letterSpacing:"0.02em",
+            }}>
+              <span style={{marginRight:5}}>{m.icon}</span>{m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{padding:"14px 24px 8px"}}>
+        <YearSlider yearRange={yr} setYearRange={setYr} min={2000} max={2025} />
+      </div>
+
+      <div style={{padding:"8px 24px 36px"}}>
+        {render()}
+      </div>
+    </div>
+  );
+}
